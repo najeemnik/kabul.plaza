@@ -1,6 +1,7 @@
-import { desc } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { connection, NextRequest } from "next/server";
 import { z } from "zod";
+import { writeAuditLog } from "@/lib/audit";
 import { getDb } from "@/lib/db";
 import { landRegistrations } from "@/lib/db/schema";
 import {
@@ -11,6 +12,7 @@ import {
   okResponse,
   parseJsonBody,
   rateLimit,
+  rateLimitResponse,
   sanitizeString,
 } from "@/lib/security";
 
@@ -34,16 +36,16 @@ const LandSchema = z.object({
 
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return errorResponse("Cross-origin request rejected", 403);
-  if (!isJsonRequest(request)) return errorResponse("Content-Type must be application/json", 415);
+  if (!isJsonRequest(request)) {
+    return errorResponse("Content-Type must be application/json", 415);
+  }
 
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 16_000) return errorResponse("Payload too large", 413);
 
   const ip = clientIp(request);
-  const limit = rateLimit(`land:${ip}`);
-  if (!limit.ok) {
-    return errorResponse("Too many requests", 429, { retryAfter: limit.retryAfter });
-  }
+  const limit = await rateLimit(`land:${ip}`);
+  if (!limit.ok) return rateLimitResponse(limit);
 
   const body = await parseJsonBody(request, 16_000);
   if (!body.ok) return body.response;
@@ -80,38 +82,56 @@ export async function POST(request: NextRequest) {
       })
       .returning({ id: landRegistrations.id });
 
+    await writeAuditLog({
+      action: "land.registration.created",
+      outcome: "success",
+      entityType: "land_registration",
+      entityId: row?.id ?? null,
+      request,
+      metadata: {
+        programType: data.programType,
+        areaSqm: data.areaSqm,
+        locale: data.locale,
+      },
+    });
+
     return okResponse({ id: row?.id ?? null, received: true }, 201);
   } catch {
     return errorResponse("Unable to save registration at this time", 500);
   }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   await connection();
+
+  const ip = clientIp(request);
+  const limit = await rateLimit(`land-stats:${ip}`, {
+    max: 60,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!limit.ok) return rateLimitResponse(limit);
+
   try {
     const db = await getDb();
-    const rows = await db
+    const [row] = await db
       .select({
-        id: landRegistrations.id,
-        programType: landRegistrations.programType,
-        fullName: landRegistrations.fullName,
-        areaSqm: landRegistrations.areaSqm,
-        createdAt: landRegistrations.createdAt,
+        total: sql<number>`count(*)::int`,
+        buy: sql<number>`count(*) filter (where ${landRegistrations.programType} = 'buy')::int`,
+        build: sql<number>`count(*) filter (where ${landRegistrations.programType} = 'build')::int`,
+        totalArea: sql<number>`coalesce(sum(${landRegistrations.areaSqm}), 0)::float8`,
       })
-      .from(landRegistrations)
-      .orderBy(desc(landRegistrations.createdAt))
-      .limit(6);
+      .from(landRegistrations);
 
-    const feed = rows.map((row) => ({
-      id: row.id,
-      programType: row.programType,
-      name: row.fullName.split(/\s+/)[0]?.slice(0, 24) || "—",
-      areaSqm: row.areaSqm,
-      createdAt: row.createdAt,
-    }));
-
-    return okResponse({ registrations: feed });
+    return okResponse({
+      stats: {
+        totalRegistrations: Number(row?.total ?? 0),
+        buyRegistrations: Number(row?.buy ?? 0),
+        buildRegistrations: Number(row?.build ?? 0),
+        totalAreaSqm: Number(row?.totalArea ?? 0),
+      },
+      generatedAt: new Date().toISOString(),
+    });
   } catch {
-    return errorResponse("Unable to load registrations", 500);
+    return errorResponse("Unable to load aggregate statistics", 500);
   }
 }

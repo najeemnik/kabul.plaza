@@ -21,7 +21,7 @@ import {
   Sun,
   Users,
 } from "lucide-react";
-import { formatNumber, type Lang } from "@/data/projects";
+import { formatNumber } from "@/data/projects";
 import { useI18n } from "@/lib/i18n";
 import { useUI, type LandTab } from "@/lib/ui-context";
 import {
@@ -43,12 +43,11 @@ const tiers = {
 
 type Tier = keyof typeof tiers;
 
-interface FeedItem {
-  id: number;
-  programType: string;
-  name: string;
-  areaSqm: number;
-  createdAt: string;
+interface LandStats {
+  totalRegistrations: number;
+  buyRegistrations: number;
+  buildRegistrations: number;
+  totalAreaSqm: number;
 }
 
 interface LandFormState {
@@ -71,19 +70,6 @@ const initialForm: LandFormState = {
   website: "",
 };
 
-function formatFeedDate(value: string, lang: Lang) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  try {
-    return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fa-AF", {
-      month: "short",
-      day: "numeric",
-    }).format(date);
-  } catch {
-    return date.toISOString().slice(0, 10);
-  }
-}
-
 export function LandEngine() {
   const { t, ta, lang } = useI18n();
   const { landTab, setLandTab } = useUI();
@@ -95,26 +81,31 @@ export function LandEngine() {
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error" | "rate">(
     "idle",
   );
-  const [feed, setFeed] = useState<FeedItem[]>([]);
-  const [feedLoaded, setFeedLoaded] = useState(false);
+  const [stats, setStats] = useState<LandStats | null>(null);
+  const [statsLoaded, setStatsLoaded] = useState(false);
 
-  const loadFeed = async (signal?: AbortSignal) => {
+  const loadStats = async (signal?: AbortSignal) => {
     try {
       const response = await fetch("/api/land", { signal, cache: "no-store" });
       if (!response.ok) return;
-      const data = (await response.json()) as { registrations?: FeedItem[] };
-      setFeed(Array.isArray(data.registrations) ? data.registrations : []);
+      const data = (await response.json()) as { stats?: Partial<LandStats> };
+      setStats({
+        totalRegistrations: Number(data.stats?.totalRegistrations ?? 0),
+        buyRegistrations: Number(data.stats?.buyRegistrations ?? 0),
+        buildRegistrations: Number(data.stats?.buildRegistrations ?? 0),
+        totalAreaSqm: Number(data.stats?.totalAreaSqm ?? 0),
+      });
     } catch {
-      /* network errors leave the feed empty */
+      /* network errors leave aggregate statistics empty */
     } finally {
-      setFeedLoaded(true);
+      setStatsLoaded(true);
     }
   };
 
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void loadFeed(controller.signal);
+      void loadStats(controller.signal);
     }, 0);
     return () => {
       window.clearTimeout(timer);
@@ -185,7 +176,7 @@ export function LandEngine() {
       setStatus("success");
       setForm(initialForm);
       setErrors({});
-      void loadFeed();
+      void loadStats();
     } catch {
       setStatus("error");
     }
@@ -645,66 +636,78 @@ export function LandEngine() {
 
           <Reveal className="lg:col-span-5" delay={100}>
             <Card className="h-full bg-limestone p-7 md:p-8">
-              <div className="flex items-center justify-between gap-3">
+<div className="flex items-center justify-between gap-3">
+              <div>
                 <h3 className="flex items-center gap-2 text-sm font-bold text-slate-brand">
                   <span className="relative flex h-2.5 w-2.5" aria-hidden>
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-60" />
                     <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#10B981]" />
                   </span>
-                  {t("land.recentTitle")}
+                  {t("land.statsTitle")}
                 </h3>
-                <span className="text-[10px] font-semibold text-ink-muted">
-                  {t("land.privacy")}
-                </span>
+                <p className="mt-1 text-[10px] text-ink-muted">
+                  {t("land.statsSubtitle")}
+                </p>
               </div>
+              <span className="text-[10px] font-semibold text-ink-muted">
+                {t("land.privacy")}
+              </span>
+            </div>
 
-              <div className="mt-5 space-y-3">
-                {!feedLoaded ? (
-                  <div className="space-y-3" aria-hidden>
-                    {[0, 1, 2].map((item) => (
-                      <div
-                        key={item}
-                        className="h-16 animate-pulse rounded-2xl border border-divider bg-white/70"
-                      />
-                    ))}
-                  </div>
-                ) : feed.length === 0 ? (
-                  <p className="rounded-2xl border border-dashed border-sage-border bg-white/60 p-6 text-center text-xs text-ink-muted">
-                    {t("land.recentEmpty")}
-                  </p>
-                ) : (
-                  feed.map((item) => (
+            <div className="mt-5">
+              {!statsLoaded ? (
+                <div className="grid grid-cols-2 gap-3" aria-hidden>
+                  {[0, 1, 2, 3].map((item) => (
                     <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-divider bg-white p-4"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sage-tint text-xs font-bold text-sage-dark">
-                          {item.name.slice(0, 1)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-slate-brand">
-                            {item.name}
-                          </p>
-                          <p className="mt-0.5 truncate text-[10px] text-ink-muted">
-                            {item.programType === "build"
-                              ? t("land.buildOption")
-                              : t("land.buyOption")}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="shrink-0 text-end">
-                        <p className="nums-latin text-xs font-bold text-sage-brand">
-                          {formatNumber(item.areaSqm, lang)} {t("floor.sqm")}
-                        </p>
-                        <p className="mt-0.5 text-[10px] text-ink-muted">
-                          {formatFeedDate(item.createdAt, lang)}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
+                      key={item}
+                      className="h-24 animate-pulse rounded-2xl border border-divider bg-white/70"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl border border-divider bg-white p-4">
+                    <p className="text-[10px] font-semibold text-ink-muted">
+                      {t("land.totalRegistrations")}
+                    </p>
+                    <p className="nums-latin mt-2 text-2xl font-bold text-slate-brand">
+                      {formatNumber(stats?.totalRegistrations ?? 0, lang)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-divider bg-white p-4">
+                    <p className="text-[10px] font-semibold text-ink-muted">
+                      {t("land.buyRegistrations")}
+                    </p>
+                    <p className="nums-latin mt-2 text-2xl font-bold text-sage-brand">
+                      {formatNumber(stats?.buyRegistrations ?? 0, lang)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-divider bg-white p-4">
+                    <p className="text-[10px] font-semibold text-ink-muted">
+                      {t("land.buildRegistrations")}
+                    </p>
+                    <p className="nums-latin mt-2 text-2xl font-bold text-sage-brand">
+                      {formatNumber(stats?.buildRegistrations ?? 0, lang)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-divider bg-white p-4">
+                    <p className="text-[10px] font-semibold text-ink-muted">
+                      {t("land.totalArea")}
+                    </p>
+                    <p className="nums-latin mt-2 text-lg font-bold text-slate-brand">
+                      {formatNumber(stats?.totalAreaSqm ?? 0, lang)}
+                      <span className="ms-1 text-[10px] font-medium text-ink-muted">
+                        {t("floor.sqm")}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              )}
+              <p className="mt-4 flex items-center gap-2 text-[10px] leading-5 text-ink-muted">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-sage-brand" aria-hidden />
+                {t("land.statsPrivacy")}
+              </p>
+            </div>
 
               <div className="mt-6 rounded-2xl bg-slate-brand p-5 text-white">
                 <p className="text-xs font-semibold text-white/70">

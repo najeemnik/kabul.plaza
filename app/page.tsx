@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { About } from "@/components/about";
 import { Communities } from "@/components/communities";
 import { FloorSelector } from "@/components/floor-selector";
@@ -8,7 +9,11 @@ import { Hero } from "@/components/hero";
 import { LandEngine } from "@/components/land-engine";
 import { Resources } from "@/components/resources";
 
-export default function Home() {
+export const instant = false;
+
+export default async function Home() {
+  await connection();
+
   return (
     <>
       <Header />

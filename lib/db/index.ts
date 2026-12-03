@@ -1,62 +1,60 @@
+import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
+import { migrate as migratePglite } from "drizzle-orm/pglite/migrator";
 import { drizzle as drizzleNodePg } from "drizzle-orm/node-postgres";
+import { migrate as migrateNodePg } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 import * as schema from "./schema";
 
 type DB = ReturnType<typeof drizzleNodePg<typeof schema>>;
+export type DatabaseProvider = "postgresql" | "pglite";
 
 let dbPromise: Promise<DB> | null = null;
+let closeConnection: (() => Promise<void>) | null = null;
 
-const BOOTSTRAP_SQL = `
-CREATE TABLE IF NOT EXISTS land_registrations (
-  id SERIAL PRIMARY KEY,
-  program_type TEXT NOT NULL,
-  full_name TEXT NOT NULL,
-  phone TEXT NOT NULL,
-  area_sqm INTEGER NOT NULL,
-  allowed_floors INTEGER,
-  frontage_tier TEXT,
-  deed_status TEXT,
-  message TEXT,
-  locale TEXT NOT NULL DEFAULT 'fa',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-CREATE TABLE IF NOT EXISTS portal_requests (
-  id SERIAL PRIMARY KEY,
-  request_type TEXT NOT NULL,
-  full_name TEXT NOT NULL,
-  email TEXT,
-  phone TEXT,
-  agency TEXT,
-  subject TEXT,
-  warranty_term TEXT,
-  message TEXT NOT NULL,
-  locale TEXT NOT NULL DEFAULT 'fa',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-CREATE INDEX IF NOT EXISTS idx_land_created_at ON land_registrations (created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_portal_created_at ON portal_requests (created_at DESC);
-`;
+export const MIGRATIONS_FOLDER = path.join(process.cwd(), "lib/db/migrations");
 
 async function init(): Promise<DB> {
   const connectionString = process.env.DATABASE_URL;
+
   if (connectionString) {
     const pool = new Pool({
       connectionString,
       max: 5,
+      connectionTimeoutMillis: 10_000,
+      idleTimeoutMillis: 30_000,
       ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: true } : undefined,
     });
     const db = drizzleNodePg(pool, { schema });
-    await pool.query(BOOTSTRAP_SQL);
+
+    if (process.env.DB_AUTO_MIGRATE === "true") {
+      await migrateNodePg(db, { migrationsFolder: MIGRATIONS_FOLDER });
+    }
+
+    closeConnection = async () => {
+      await pool.end();
+    };
     return db as unknown as DB;
   }
 
   const dataDir = process.env.PGLITE_DATA_DIR || "./.pglite";
   const client = new PGlite(dataDir);
   await client.waitReady;
-  await client.exec(BOOTSTRAP_SQL);
-  return drizzlePglite(client, { schema }) as unknown as DB;
+  const db = drizzlePglite(client, { schema });
+
+  if (process.env.DB_AUTO_MIGRATE === "true") {
+    await migratePglite(db, { migrationsFolder: MIGRATIONS_FOLDER });
+  }
+
+  closeConnection = async () => {
+    await client.close();
+  };
+  return db as unknown as DB;
+}
+
+export function getDatabaseProvider(): DatabaseProvider {
+  return process.env.DATABASE_URL ? "postgresql" : "pglite";
 }
 
 export function getDb(): Promise<DB> {
@@ -67,6 +65,12 @@ export function getDb(): Promise<DB> {
     });
   }
   return dbPromise;
+}
+
+export async function closeDb(): Promise<void> {
+  if (closeConnection) await closeConnection();
+  closeConnection = null;
+  dbPromise = null;
 }
 
 export { schema };

@@ -6,15 +6,74 @@ Production website for **Kabul Plaza Construction & Development**.
 - **Styling:** Tailwind CSS v4 with a bright travertine / alabaster / slate / sage design system
 - **Languages:** فارسی/دری (default, RTL), English (LTR), پښتو (RTL)
 - **Data:** PostgreSQL via Drizzle ORM — uses `DATABASE_URL` in production and an embedded PGlite PostgreSQL store for local/preview
-- **APIs:** `GET /api/health`, `GET|POST /api/land`, `POST /api/portal`
-- **Security:** Zod validation, parameterized queries, IP rate limiting, honeypot fields, same-origin + JSON content-type enforcement, HTTP security headers, no `dangerouslySetInnerHTML`
+- **Public APIs:** `GET /api/health`, `GET|POST /api/land`, `POST /api/portal`
+- **Admin foundation:** secure login/logout/session/password APIs, protected customer-record APIs, and restricted audit-log access
 
 ## Development
 
 ```bash
+cp .env.example .env.local
 npm install
+npm run db:migrate
 npm run dev
 ```
+
+`predev` also applies pending local migrations. The application no longer creates
+or alters tables during normal startup.
+
+## Database migrations
+
+```bash
+npm run db:generate   # create a new migration after schema changes
+npm run db:migrate    # apply versioned migrations to PostgreSQL or PGlite
+```
+
+Production deployments should run `npm run db:migrate` as an explicit release
+step. `DB_AUTO_MIGRATE=true` is available only for deliberately managed
+single-instance deployments. The initial migration is idempotent so an existing
+PGlite/PostgreSQL installation created by the former bootstrap SQL can be
+upgraded without deleting customer records.
+
+## Administrator bootstrap
+
+No administrator credentials are stored in source code. Configure `ADMIN_EMAIL`
+and a strong `ADMIN_PASSWORD` in `.env.local`, then run:
+
+```bash
+npm run admin:bootstrap
+```
+
+Remove `ADMIN_PASSWORD` from the environment after bootstrapping. To replace an
+existing administrator password, explicitly set `ADMIN_RESET_PASSWORD=true`;
+this revokes all existing sessions for that administrator.
+
+## Security model
+
+- Public `GET /api/land` returns **aggregate statistics only**. Customer names,
+  phone numbers, messages, and registration records are never public.
+- Private records are available only through authenticated admin endpoints:
+  - `GET /api/admin/registrations/land`
+  - `GET /api/admin/registrations/portal`
+  - `GET /api/admin/audit-logs`
+- Admin passwords use bcrypt with cost 12. Sessions use random opaque tokens,
+  SHA-256 token digests in the database, `HttpOnly` cookies, `SameSite=Strict`,
+  `Secure` in production, absolute expiration, and idle expiration.
+- State-changing admin requests require a per-session CSRF token in
+  `x-csrf-token`. Password changes revoke every session for the administrator.
+- Login throttling combines per-IP and per-account limits, temporary account
+  lockout, and generic credential errors.
+- Rate limits are stored in PostgreSQL/PGlite so they are shared across server
+  instances. Raw IP addresses are not stored; HMAC identifiers are used.
+- `TRUST_PROXY=false` is the safe default. Set `TRUST_PROXY=true` **only** when
+  the hosting proxy overwrites or sanitizes `X-Forwarded-For`.
+- Public and admin mutations require a matching Origin, JSON content type where
+  applicable, bounded request bodies, strict Zod validation, and sanitization.
+- Production CSP uses a per-request nonce with `strict-dynamic`; production
+  scripts do not allow `unsafe-inline` or `unsafe-eval`. HSTS and the other
+  security headers are configured in `next.config.ts`.
+- Audit events cover admin login/logout/password changes, private-record reads,
+  and newly created public registrations. Passwords, tokens, cookies, and
+  secrets are redacted from audit metadata.
 
 ## Verification
 
@@ -27,6 +86,12 @@ npm run build
 
 ## Environment
 
-- `DATABASE_URL` — PostgreSQL connection string (optional; falls back to PGlite)
-- `DATABASE_SSL=true` — enable strict SSL for managed PostgreSQL
-- `PGLITE_DATA_DIR` — override the local PGlite data directory (default `./.pglite`)
+See `.env.example` for the complete configuration template. Important values:
+
+- `SECURITY_SECRET` — required in production, at least 32 random characters
+- `DATABASE_URL` — PostgreSQL connection string
+- `DATABASE_SSL=true` — strict SSL for managed PostgreSQL
+- `PGLITE_DATA_DIR` — local PGlite directory (default `./.pglite`)
+- `TRUST_PROXY` — explicit trusted-proxy declaration (default `false`)
+- `ADMIN_SESSION_TTL_HOURS` / `ADMIN_SESSION_IDLE_MINUTES` — session policy
+- `ADMIN_EMAIL` / `ADMIN_PASSWORD` — bootstrap command only

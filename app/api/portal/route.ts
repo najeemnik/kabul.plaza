@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
+import { writeAuditLog } from "@/lib/audit";
 import { getDb } from "@/lib/db";
 import { portalRequests } from "@/lib/db/schema";
 import {
@@ -10,6 +11,7 @@ import {
   okResponse,
   parseJsonBody,
   rateLimit,
+  rateLimitResponse,
   sanitizeString,
 } from "@/lib/security";
 
@@ -35,16 +37,16 @@ const PortalSchema = z.object({
 
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return errorResponse("Cross-origin request rejected", 403);
-  if (!isJsonRequest(request)) return errorResponse("Content-Type must be application/json", 415);
+  if (!isJsonRequest(request)) {
+    return errorResponse("Content-Type must be application/json", 415);
+  }
 
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 20_000) return errorResponse("Payload too large", 413);
 
   const ip = clientIp(request);
-  const limit = rateLimit(`portal:${ip}`);
-  if (!limit.ok) {
-    return errorResponse("Too many requests", 429, { retryAfter: limit.retryAfter });
-  }
+  const limit = await rateLimit(`portal:${ip}`);
+  if (!limit.ok) return rateLimitResponse(limit);
 
   const body = await parseJsonBody(request, 20_000);
   if (!body.ok) return body.response;
@@ -80,6 +82,18 @@ export async function POST(request: NextRequest) {
         locale: data.locale,
       })
       .returning({ id: portalRequests.id });
+
+    await writeAuditLog({
+      action: "portal.request.created",
+      outcome: "success",
+      entityType: "portal_request",
+      entityId: row?.id ?? null,
+      request,
+      metadata: {
+        requestType: data.requestType,
+        locale: data.locale,
+      },
+    });
 
     return okResponse({ id: row?.id ?? null, received: true }, 201);
   } catch {

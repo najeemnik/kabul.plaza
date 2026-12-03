@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n";
 import { UIProvider } from "@/lib/ui-context";
@@ -58,6 +59,9 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+// A fresh CSP nonce is required for every HTML response.
+export const instant = false;
+
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "RealEstateAgent",
@@ -79,11 +83,16 @@ const jsonLd = {
   areaServed: "Kabul, Afghanistan",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const jsonLdText = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+
   return (
     <html lang="fa" dir="rtl" className="h-full" suppressHydrationWarning>
       <body className="min-h-full flex flex-col antialiased">
-        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+        <script nonce={nonce} type="application/ld+json">
+          {jsonLdText}
+        </script>
         <LanguageProvider>
           <UIProvider>{children}</UIProvider>
         </LanguageProvider>
