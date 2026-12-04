@@ -8,6 +8,27 @@
       "when": 1796335535656,
       "tag": "0000_mean_fat_cobra",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796338427557,
+      "tag": "0001_moaning_mandroid",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796338680343,
+      "tag": "0002_seed_existing_projects",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796415002089,
+      "tag": "0003_phase02_sale_price_bigint",
+      "breakpoints": true
     }
   ]
 }

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import {
   Building2,
   CheckCircle2,
+  ChevronDown,
   Clock,
   FileCheck2,
   Loader2,
@@ -17,6 +18,11 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useUI, type ResourceTab } from "@/lib/ui-context";
+import {
+  telHref,
+  useSiteContact,
+  whatsappHref,
+} from "@/lib/site-content";
 import {
   Button,
   Card,
@@ -50,6 +56,12 @@ const initialForm: PortalFormState = {
 export function Resources() {
   const { t, lang } = useI18n();
   const { resourceTab, setResourceTab } = useUI();
+  const contact = useSiteContact();
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const phone = contact.phone || t("topbar.phone");
+  const email = contact.email || "info@kabulplaza.com";
+  const address = contact.address || t("resources.address");
+  const hours = contact.hours || t("resources.hours");
   const [warrantyTerm, setWarrantyTerm] = useState<"90d" | "1y" | "2y">("1y");
   const [form, setForm] = useState<PortalFormState>(initialForm);
   const [errors, setErrors] = useState<Partial<Record<keyof PortalFormState, boolean>>>(
@@ -267,7 +279,7 @@ export function Resources() {
                           {t("resources.headOffice")}
                         </p>
                         <p className="mt-1 text-xs leading-6 text-ink-secondary">
-                          {t("resources.address")}
+                          {address}
                         </p>
                       </div>
                     </div>
@@ -277,7 +289,7 @@ export function Resources() {
                       </span>
                       <div>
                         <p className="text-xs leading-6 text-ink-secondary">
-                          {t("resources.hours")}
+                          {hours}
                         </p>
                         <p className="mt-1 text-[11px] text-ink-muted">
                           {t("resources.tourNote")}
@@ -286,23 +298,23 @@ export function Resources() {
                     </div>
                     <div className="flex flex-wrap gap-3">
                       <a
-                        href="tel:+93782222279"
+                        href={telHref(phone)}
                         className="inline-flex items-center gap-2 rounded-full border border-card-border bg-white px-4 py-2 text-xs font-bold text-slate-brand transition-colors hover:border-sage-brand"
                         dir="ltr"
                       >
                         <Phone className="h-3.5 w-3.5 text-sage-brand" aria-hidden />
-                        {t("resources.phone")}
+                        {phone}
                       </a>
                       <a
-                        href="mailto:info@kabulplaza.com"
+                        href={`mailto:${email}`}
                         className="inline-flex items-center gap-2 rounded-full border border-card-border bg-white px-4 py-2 text-xs font-bold text-slate-brand transition-colors hover:border-sage-brand"
                       >
                         <Mail className="h-3.5 w-3.5 text-sage-brand" aria-hidden />
-                        {t("resources.email")}
+                        {email}
                       </a>
                     </div>
                     <a
-                      href="https://wa.me/937822222279"
+                      href={whatsappHref(contact.whatsapp || phone)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 text-xs font-bold text-sage-brand transition-colors hover:text-sage-hover"
@@ -490,6 +502,49 @@ export function Resources() {
             </Card>
           </Reveal>
         </div>
+
+        {contact.faqs.length ? (
+          <div className="mt-20" aria-labelledby="faq-title">
+            <Reveal>
+              <SectionHeading
+                eyebrow={t("faq.eyebrow")}
+                title={t("faq.title")}
+                align="center"
+              />
+            </Reveal>
+            <div className="mx-auto mt-9 grid max-w-5xl gap-3 md:grid-cols-2">
+              {contact.faqs.map((item, index) => {
+                const open = openFaq === index;
+                return (
+                  <Card key={`${item.question}-${index}`} className="h-fit p-0">
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => setOpenFaq(open ? null : index)}
+                      className="flex w-full items-center justify-between gap-4 p-5 text-start"
+                    >
+                      <span className="text-sm font-bold leading-7 text-slate-brand">
+                        {item.question}
+                      </span>
+                      <ChevronDown
+                        className={cn(
+                          "h-4 w-4 shrink-0 text-sage-brand transition-transform",
+                          open && "rotate-180",
+                        )}
+                        aria-hidden
+                      />
+                    </button>
+                    {open ? (
+                      <p className="border-t border-divider px-5 py-4 text-xs leading-7 text-ink-secondary">
+                        {item.answer}
+                      </p>
+                    ) : null}
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
       </div>
     </section>
   );

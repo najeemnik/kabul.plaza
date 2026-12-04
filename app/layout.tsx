@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n";
-import { UIProvider } from "@/lib/ui-context";
+import { getPublicSettings } from "@/lib/public-settings";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://kabulplaza.com"),
@@ -68,7 +68,7 @@ const jsonLd = {
   name: "Kabul Plaza Construction & Development",
   alternateName: "کابل پلازا",
   url: "https://kabulplaza.com",
-  logo: "https://kabulplaza.com/images/hero-tower.jpg",
+  logo: "https://kabulplaza.com/brand/kabul-plaza-logo.png",
   image: "https://kabulplaza.com/images/hero-tower.jpg",
   slogan: "A PLACE FOR BETTER LIVING",
   telephone: "+93 78 222 2279",
@@ -84,17 +84,25 @@ const jsonLd = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const [nonce, publicSettings] = await Promise.all([
+    headers().then((value) => value.get("x-nonce") ?? undefined),
+    getPublicSettings(),
+  ]);
   const jsonLdText = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+  const initialLang = publicSettings.localization.defaultLocale;
+  const initialDir = initialLang === "en" ? "ltr" : "rtl";
 
   return (
-    <html lang="fa" dir="rtl" className="h-full" suppressHydrationWarning>
+    <html lang={initialLang} dir={initialDir} className="h-full" suppressHydrationWarning>
       <body className="min-h-full flex flex-col antialiased">
         <script nonce={nonce} type="application/ld+json">
           {jsonLdText}
         </script>
-        <LanguageProvider>
-          <UIProvider>{children}</UIProvider>
+        <LanguageProvider
+          initialLang={initialLang}
+          enabledLocales={publicSettings.localization.enabledLocales}
+        >
+          {children}
         </LanguageProvider>
       </body>
     </html>

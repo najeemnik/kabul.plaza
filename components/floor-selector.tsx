@@ -10,9 +10,10 @@ import {
   Sun,
   Wallet,
 } from "lucide-react";
-import { formatNumber, projects } from "@/data/projects";
+import { formatNumber } from "@/data/projects";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui-context";
+import { useSiteContact } from "@/lib/site-content";
 import { Reveal, SectionHeading, buttonClasses, cn } from "./ui";
 
 function RangeField({
@@ -73,7 +74,8 @@ function RangeField({
 
 export function FloorSelector() {
   const { t, lang } = useI18n();
-  const { selectedProject, selectProject } = useUI();
+  const { formatMoney } = useSiteContact();
+  const { projectList, selectedProject, selectProject } = useUI();
   const [floorByProject, setFloorByProject] = useState<Record<string, number>>({});
   const [area, setArea] = useState(120);
   const [downPct, setDownPct] = useState(40);
@@ -81,11 +83,25 @@ export function FloorSelector() {
 
   const availableFloors = useMemo(
     () =>
-      Array.from({ length: selectedProject.floors }, (_, i) => i + 1).filter(
-        (value) => !selectedProject.soldOutFloors.includes(value),
-      ),
+      selectedProject
+        ? Array.from({ length: selectedProject.floors }, (_, i) => i + 1).filter(
+            (value) => !selectedProject.soldOutFloors.includes(value),
+          )
+        : [],
     [selectedProject],
   );
+
+  if (!selectedProject) {
+    return (
+      <section id="residence-selector" className="bg-sage-surface py-20 md:py-28">
+        <div className="kp-container">
+          <div className="rounded-3xl border border-dashed border-sage-border bg-white p-10 text-center text-sm text-ink-secondary">
+            {t("communities.noResults")}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const floor =
     floorByProject[selectedProject.id] ??
@@ -108,7 +124,7 @@ export function FloorSelector() {
     .replace("{serial}", selectedProject.serial)
     .replace("{floor}", String(floor))
     .replace("{area}", String(area))
-    .replace("{total}", `$${formatNumber(total, "en")}`);
+    .replace("{total}", formatMoney(total));
   const waHref = `https://wa.me/937822222279?text=${encodeURIComponent(waMessage.slice(0, 500))}`;
 
   return (
@@ -152,7 +168,7 @@ export function FloorSelector() {
                 onChange={(event) => selectProject(event.target.value)}
                 className="min-w-0 flex-1 rounded-full border border-card-border bg-panel px-4 py-2.5 text-sm font-semibold text-slate-brand focus:border-sage-brand focus:outline-none focus:ring-2 focus:ring-sage-tint md:min-w-56"
               >
-                {projects.map((project) => (
+                {projectList.map((project) => (
                   <option key={project.id} value={project.id}>
                     {project.serial} · {project.name[lang]}
                   </option>
@@ -242,7 +258,7 @@ export function FloorSelector() {
                     {sunFacing ? t("floor.sunFacing") : t("floor.shaded")}
                   </p>
                   <p className="nums-latin mt-1 text-xs text-ink-secondary">
-                    ${formatNumber(floorPrice, lang)} {t("communities.perSqm")}
+                    {formatMoney(floorPrice)} {t("communities.perSqm")}
                   </p>
                 </div>
                 <div className="rounded-2xl bg-limestone p-4">
@@ -254,7 +270,7 @@ export function FloorSelector() {
                     {formatNumber(area, lang)} {t("floor.sqm")}
                   </p>
                   <p className="mt-1 text-xs text-ink-secondary">
-                    {t("floor.pricePerSqm")}: ${formatNumber(floorPrice, lang)}
+                    {t("floor.pricePerSqm")}: {formatMoney(floorPrice)}
                   </p>
                 </div>
               </div>
@@ -328,7 +344,7 @@ export function FloorSelector() {
                 <div className="flex items-center justify-between gap-3 text-xs">
                   <dt className="text-ink-muted">{t("floor.totalPrice")}</dt>
                   <dd className="nums-latin font-bold text-slate-brand">
-                    ${formatNumber(total, lang)}
+                    {formatMoney(total)}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 text-xs">
@@ -336,7 +352,7 @@ export function FloorSelector() {
                     {t("floor.downPayment")} ({downPct}%)
                   </dt>
                   <dd className="nums-latin font-bold text-slate-brand">
-                    ${formatNumber(downAmount, lang)}
+                    {formatMoney(downAmount)}
                   </dd>
                 </div>
                 <div className="flex items-end justify-between gap-3 rounded-2xl bg-slate-brand p-5 text-white">
@@ -345,7 +361,7 @@ export function FloorSelector() {
                   </dt>
                   <dd className="nums-latin text-end">
                     <span className="block text-2xl font-bold md:text-3xl">
-                      ${formatNumber(monthly, lang)}
+                      {formatMoney(monthly)}
                     </span>
                     <span className="mt-0.5 block text-[10px] text-white/70">
                       {t("floor.perMonth")}

@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // PDFKit reads its bundled font metric files from disk at runtime.
+  serverExternalPackages: ["pdfkit"],
   turbopack: {
     rules: {
       "*.css": {

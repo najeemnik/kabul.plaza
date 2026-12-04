@@ -1,5 +1,5 @@
 export type Lang = "fa" | "en" | "ps";
-export type ProjectStatus = "active" | "pre_sale" | "coming_soon";
+export type ProjectStatus = "active" | "pre_sale" | "coming_soon" | "completed";
 
 export interface Project {
   id: string;

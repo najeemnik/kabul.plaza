@@ -88,13 +88,14 @@ const en = {
     filterActive: "Active · Now Selling",
     filterPreSale: "Pre-Sale Installments",
     filterComing: "Coming Soon · Future",
+    filterCompleted: "Completed",
     statusKey: "Status Key",
     searchPlaceholder: "Search serial — e.g. KP-101",
     searchLabel: "Search by serial code",
     mapTitle: "Kabul Communities Map",
     mapHint: "Select a price pin to preview the community",
     serial: "Serial",
-    perSqm: "$/m²",
+    perSqm: "per m²",
     completion: "Construction",
     deed: "Sharia Deed",
     viewProject: "View Residences",
@@ -105,6 +106,7 @@ const en = {
     statusActive: "Active / Now Selling",
     statusPreSale: "Pre-Sale Installments",
     statusComing: "Coming Soon",
+    statusCompleted: "Completed",
   },
   floor: {
     eyebrow: "Residence Selector",
@@ -126,7 +128,7 @@ const en = {
     duration: "Duration",
     months: "months",
     monthly: "Monthly Installment",
-    perMonth: "$/mo · 0% interest",
+    perMonth: "per month · 0% interest",
     whatsapp: "WhatsApp Sales Desk",
     waMessage:
       "Hello Kabul Plaza, I am interested in {project} ({serial}), Floor {floor}, {area} m². Estimated total {total}. Please share availability.",
@@ -362,6 +364,10 @@ const en = {
     rights: "All rights reserved.",
     built: "Engineered in Kabul · Built for generations",
   },
+  faq: {
+    eyebrow: "Frequently asked questions",
+    title: "Clear answers before you decide",
+  },
   common: {
     required: "Required",
     optional: "Optional",
@@ -369,6 +375,7 @@ const en = {
     open: "Open",
     loading: "Loading…",
     skipToContent: "Skip to main content",
+    skipIntro: "Enter website",
     backToTop: "Back to top",
   },
 };
@@ -448,13 +455,14 @@ const fa: typeof en = {
     filterActive: "فعال · در حال فروش",
     filterPreSale: "پیش‌فروش اقساطی",
     filterComing: "به‌زودی · آینده",
+    filterCompleted: "تکمیل‌شده",
     statusKey: "کلید وضعیت",
     searchPlaceholder: "جستجوی سریال — مثلاً KP-101",
     searchLabel: "جستجو بر اساس کود سریال",
     mapTitle: "نقشه شهرک‌های کابل",
     mapHint: "یک پین قیمت را انتخاب کنید تا شهرک را ببینید",
     serial: "سریال",
-    perSqm: "دالر/م²",
+    perSqm: "فی م²",
     completion: "ساخت",
     deed: "قباله شرعیه",
     viewProject: "مشاهده اقامتگاه‌ها",
@@ -465,6 +473,7 @@ const fa: typeof en = {
     statusActive: "فعال / در حال فروش",
     statusPreSale: "پیش‌فروش اقساطی",
     statusComing: "به‌زودی",
+    statusCompleted: "تکمیل‌شده",
   },
   floor: {
     eyebrow: "انتخابگر اقامتگاه",
@@ -486,7 +495,7 @@ const fa: typeof en = {
     duration: "مدت",
     months: "ماه",
     monthly: "قسط ماهانه",
-    perMonth: "دالر/ماه · صفر درصد سود",
+    perMonth: "ماهیانه · صفر درصد سود",
     whatsapp: "دسک فروش واتساپ",
     waMessage:
       "سلام کابل پلازا، به {project} ({serial})، طبقه {floor}، {area} م² علاقه‌مندم. قیمت تخمینی {total}. لطفاً موجودی را شریک کنید.",
@@ -723,6 +732,10 @@ const fa: typeof en = {
     rights: "تمام حقوق محفوظ است.",
     built: "مهندسی‌شده در کابل · ساخته‌شده برای نسل‌ها",
   },
+  faq: {
+    eyebrow: "پرسش‌های متداول",
+    title: "پاسخ روشن پیش از تصمیم",
+  },
   common: {
     required: "ضروری",
     optional: "اختیاری",
@@ -730,6 +743,7 @@ const fa: typeof en = {
     open: "باز",
     loading: "در حال بارگذاری…",
     skipToContent: "پرش به محتوای اصلی",
+    skipIntro: "ورود به وب‌سایت",
     backToTop: "بازگشت به بالا",
   },
 };
@@ -808,13 +822,14 @@ const ps: typeof en = {
     filterActive: "فعال · اوس پلورل کیږي",
     filterPreSale: "مخکنۍ قسطي پلور",
     filterComing: "ډیر ژر · راتلونکی",
+    filterCompleted: "بشپړ شوی",
     statusKey: "د وضعیت کیلي",
     searchPlaceholder: "سریال ولټوئ — لکه KP-101",
     searchLabel: "د سریال کود له مخې لټون",
     mapTitle: "د کابل ښارګوټو نقشه",
     mapHint: "د بیې نښه وټاکئ ترڅو ښارګوټی مخکتنه وکړئ",
     serial: "سریال",
-    perSqm: "ډالر/م²",
+    perSqm: "فی م²",
     completion: "جوړونه",
     deed: "شرعي قباله",
     viewProject: "اوسېدونکې وګورئ",
@@ -825,6 +840,7 @@ const ps: typeof en = {
     statusActive: "فعال / اوس پلورل کیږي",
     statusPreSale: "مخکنۍ قسطي پلور",
     statusComing: "ډیر ژر",
+    statusCompleted: "بشپړ شوی",
   },
   floor: {
     eyebrow: "د اوسېدونکې ټاکونکی",
@@ -846,7 +862,7 @@ const ps: typeof en = {
     duration: "موده",
     months: "میاشتې",
     monthly: "میاشتنۍ قسط",
-    perMonth: "ډالر/میاشت · صفر سلنه سود",
+    perMonth: "هره میاشت · صفر سلنه سود",
     whatsapp: "د پلور واټساپ میز",
     waMessage:
       "سلام کابل پلازا، زه د {project} ({serial})، پوړ {floor}، {area} م² سره علاقه لرم. اټکل شوې ټوله بیه {total}. مهرباني وکړئ شتون شریک کړئ.",
@@ -1083,6 +1099,10 @@ const ps: typeof en = {
     rights: "ټول حقوق خوندي دي.",
     built: "په کابل کې انجینر شوی · د نسلونو لپاره جوړ",
   },
+  faq: {
+    eyebrow: "ډېرې پوښتل کېدونکې پوښتنې",
+    title: "د پرېکړې مخکې روښانه ځوابونه",
+  },
   common: {
     required: "اړین",
     optional: "اختیاري",
@@ -1090,6 +1110,7 @@ const ps: typeof en = {
     open: "خلاص",
     loading: "بارېږي…",
     skipToContent: "اصلي مینځپانګې ته لاړ شئ",
+    skipIntro: "وېبپاڼې ته ننوتل",
     backToTop: "بېرته سر ته",
   },
 };
@@ -1113,6 +1134,7 @@ export type TranslationKey = Path<typeof en>;
 interface LanguageContextValue {
   lang: Lang;
   dir: "rtl" | "ltr";
+  languages: typeof LANGS;
   setLang: (lang: Lang) => void;
   t: (key: TranslationKey) => string;
   ta: <T,>(key: TranslationKey) => T;
@@ -1129,20 +1151,40 @@ function resolve(obj: unknown, path: string): unknown {
   }, obj);
 }
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("fa");
+export function LanguageProvider({
+  children,
+  initialLang = "fa",
+  enabledLocales,
+}: {
+  children: ReactNode;
+  initialLang?: Lang;
+  enabledLocales?: Lang[];
+}) {
+  const enabled = useMemo<Lang[]>(() => {
+    const valid = (enabledLocales ?? ["fa", "en", "ps"]).filter(
+      (code): code is Lang => code === "fa" || code === "en" || code === "ps",
+    );
+    return valid.length ? [...new Set(valid)] : ["fa"];
+  }, [enabledLocales]);
+  const initial = enabled.includes(initialLang) ? initialLang : enabled[0];
+  const [lang, setLangState] = useState<Lang>(initial);
+  const languages = useMemo(
+    () => LANGS.filter((item) => enabled.includes(item.code)),
+    [enabled],
+  );
 
   useEffect(() => {
     const saved = window.localStorage.getItem("kp-lang") as Lang | null;
-    if (!saved || !dictionaries[saved]) return;
+    if (!saved || !dictionaries[saved] || !enabled.includes(saved)) return;
     const frame = window.requestAnimationFrame(() => setLangState(saved));
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [enabled]);
 
   const setLang = useCallback((next: Lang) => {
+    if (!enabled.includes(next)) return;
     setLangState(next);
     window.localStorage.setItem("kp-lang", next);
-  }, []);
+  }, [enabled]);
 
   const dir = lang === "en" ? "ltr" : "rtl";
 
@@ -1156,6 +1198,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return {
       lang,
       dir,
+      languages,
       setLang,
       t: (key) => {
         const hit = resolve(dict, key);
@@ -1168,7 +1211,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         return (hit ?? resolve(dictionaries.en, key)) as T;
       },
     };
-  }, [lang, dir, setLang]);
+  }, [lang, dir, languages, setLang]);
 
   return (
     <LanguageContext.Provider value={value}>

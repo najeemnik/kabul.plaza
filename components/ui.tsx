@@ -9,6 +9,7 @@ import {
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { ProjectStatus } from "@/data/projects";
+import { BrandMark } from "./brand-logo";
 
 export function cn(...values: Array<string | false | null | undefined>) {
   return values.filter(Boolean).join(" ");
@@ -96,17 +97,7 @@ export function SectionHeading({
 }
 
 export function Monogram({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-brand font-display text-lg font-semibold tracking-wide text-white shadow-sm",
-        className,
-      )}
-      aria-hidden
-    >
-      KP
-    </span>
-  );
+  return <BrandMark className={cn("rounded-xl", className)} priority />;
 }
 
 type ButtonVariant = "primary" | "sage" | "outline" | "ghost" | "light";
@@ -189,6 +180,11 @@ export function StatusBadge({
       bg: "bg-[#EBF5FF]",
       text: "text-[#1E5B94]",
       dot: "bg-[#0EA5E9]",
+    },
+    completed: {
+      bg: "bg-[#EEF0F3]",
+      text: "text-[#374151]",
+      dot: "bg-[#64748B]",
     },
   }[status];
   return (

@@ -11,19 +11,21 @@ import {
   Search,
   Sun,
 } from "lucide-react";
-import { formatNumber, projects, type Project, type ProjectStatus } from "@/data/projects";
+import { type Project, type ProjectStatus } from "@/data/projects";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { useUI } from "@/lib/ui-context";
+import { useSiteContact } from "@/lib/site-content";
 import { Pill, Reveal, SectionHeading, StatusBadge, buttonClasses, cn } from "./ui";
 
 type Filter = "all" | ProjectStatus;
 
 function statusLabel(status: ProjectStatus, t: (key: TranslationKey) => string) {
-  const map = {
+  const map: Record<ProjectStatus, TranslationKey> = {
     active: "communities.statusActive",
     pre_sale: "communities.statusPreSale",
     coming_soon: "communities.statusComing",
-  } as const;
+    completed: "communities.statusCompleted",
+  };
   return t(map[status]);
 }
 
@@ -101,13 +103,14 @@ function MiniSlideshow({ project }: { project: Project }) {
 
 export function Communities() {
   const { t, lang } = useI18n();
-  const { selectedProject, selectProject } = useUI();
+  const { formatMoney } = useSiteContact();
+  const { projectList, selectedProject, selectProject } = useUI();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    return projects.filter((project) => {
+    return projectList.filter((project) => {
       const statusMatch = filter === "all" || project.status === filter;
       const searchMatch =
         !normalized ||
@@ -117,16 +120,17 @@ export function Communities() {
         project.name.ps.includes(query.trim());
       return statusMatch && searchMatch;
     });
-  }, [filter, query]);
+  }, [filter, query, projectList]);
 
   const mapProject =
-    filtered.find((project) => project.id === selectedProject.id) ?? filtered[0] ?? null;
+    filtered.find((project) => project.id === selectedProject?.id) ?? filtered[0] ?? null;
 
   const filters: { id: Filter; label: string }[] = [
     { id: "all", label: t("communities.filterAll") },
     { id: "active", label: t("communities.filterActive") },
     { id: "pre_sale", label: t("communities.filterPreSale") },
     { id: "coming_soon", label: t("communities.filterComing") },
+    { id: "completed", label: t("communities.filterCompleted") },
   ];
 
   return (
@@ -162,7 +166,9 @@ export function Communities() {
                             ? "bg-[#10B981]"
                             : item.id === "pre_sale"
                               ? "bg-[#F59E0B]"
-                              : "bg-[#0EA5E9]",
+                              : item.id === "completed"
+                                ? "bg-[#64748B]"
+                                : "bg-[#0EA5E9]",
                         )}
                         aria-hidden
                       />
@@ -268,10 +274,10 @@ export function Communities() {
                             : "border-white bg-white text-slate-brand hover:border-sage-brand",
                         )}
                         style={{ left: `${project.map.x}%`, top: `${project.map.y}%` }}
-                        aria-label={`${project.name[lang]} — $${formatNumber(project.pricePerSqm, "en")} ${t("communities.perSqm")}`}
+                        aria-label={`${project.name[lang]} — ${formatMoney(project.pricePerSqm)} ${t("communities.perSqm")}`}
                         aria-pressed={active}
                       >
-                        ${formatNumber(project.pricePerSqm, "en")}
+                        {formatMoney(project.pricePerSqm)}
                         <span
                           className={cn(
                             "absolute start-1/2 top-full h-2.5 w-2.5 -translate-x-1/2 -translate-y-1 rotate-45 border-b border-e",
@@ -302,7 +308,7 @@ export function Communities() {
                         </div>
                         <div className="mt-3 flex items-center justify-between gap-2">
                           <p className="nums-latin text-sm font-bold text-sage-brand">
-                            ${formatNumber(mapProject.pricePerSqm, "en")}
+                            {formatMoney(mapProject.pricePerSqm)}
                             <span className="ms-1 text-[10px] font-medium text-ink-muted">
                               {t("communities.perSqm")}
                             </span>
@@ -339,7 +345,7 @@ export function Communities() {
                     <article
                       className={cn(
                         "group flex h-full flex-col overflow-hidden rounded-3xl border bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_60px_-32px_rgba(30,41,59,0.35)]",
-                        selectedProject.id === project.id
+                        selectedProject?.id === project.id
                           ? "border-sage-brand ring-2 ring-sage-tint"
                           : "border-card-border",
                       )}
@@ -358,7 +364,7 @@ export function Communities() {
                           </div>
                           <p className="nums-latin shrink-0 text-end">
                             <span className="block text-lg font-bold text-sage-brand">
-                              ${formatNumber(project.pricePerSqm, "en")}
+                              {formatMoney(project.pricePerSqm)}
                             </span>
                             <span className="block text-[10px] font-medium text-ink-muted">
                               {t("communities.perSqm")}

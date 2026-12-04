@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
       .where(eq(adminUsers.email, email))
       .limit(1);
 
-    if (!user) {
+    if (!user || !user.active) {
       await verifyPassword(parsed.data.password, await dummyPasswordHash());
       await writeAuditLog({
         action: "admin.login",
@@ -124,7 +124,12 @@ export async function POST(request: NextRequest) {
     });
 
     const response = okResponse({
-      user: { id: user.id, email: user.email, role: user.role },
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+      },
       csrfToken: session.csrfToken,
       expiresAt: session.expiresAt.toISOString(),
     });

@@ -1,6 +1,7 @@
 import { compare, hash } from "bcryptjs";
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "./db";
 import { adminSessions, adminUsers } from "./db/schema";
@@ -27,6 +28,7 @@ export interface AdminSessionContext {
   sessionId: number;
   userId: number;
   email: string;
+  name: string;
   role: string;
   csrfTokenHash: string;
   expiresAt: Date;
@@ -125,10 +127,7 @@ export function clearAdminSessionCookie(response: NextResponse): void {
   });
 }
 
-export async function getAdminSession(
-  request: NextRequest,
-): Promise<AdminSessionContext | null> {
-  const token = request.cookies.get(getSessionCookieName())?.value;
+async function findSession(token: string): Promise<AdminSessionContext | null> {
   if (!token || token.length > 512) return null;
 
   const db = await getDb();
@@ -137,7 +136,9 @@ export async function getAdminSession(
       sessionId: adminSessions.id,
       userId: adminUsers.id,
       email: adminUsers.email,
+      name: adminUsers.name,
       role: adminUsers.role,
+      active: adminUsers.active,
       csrfTokenHash: adminSessions.csrfTokenHash,
       expiresAt: adminSessions.expiresAt,
       lastSeenAt: adminSessions.lastSeenAt,
@@ -153,7 +154,7 @@ export async function getAdminSession(
     .limit(1);
 
   const row = rows[0];
-  if (!row) return null;
+  if (!row || !row.active) return null;
 
   const idleMs = getSessionIdleMinutes() * 60 * 1000;
   if (Date.now() - row.lastSeenAt.getTime() > idleMs) {
@@ -172,10 +173,28 @@ export async function getAdminSession(
     sessionId: row.sessionId,
     userId: row.userId,
     email: row.email,
+    name: row.name,
     role: row.role,
     csrfTokenHash: row.csrfTokenHash,
     expiresAt: row.expiresAt,
   };
+}
+
+export async function getAdminSession(
+  request: NextRequest,
+): Promise<AdminSessionContext | null> {
+  const token = request.cookies.get(getSessionCookieName())?.value;
+  return token ? findSession(token) : null;
+}
+
+/** Server Component/Route helper. Performs the same checks as the API guard. */
+export async function getServerAdminSession(): Promise<AdminSessionContext | null> {
+  try {
+    const token = (await cookies()).get(getSessionCookieName())?.value;
+    return token ? await findSession(token) : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function requireAdmin(request: NextRequest): Promise<AdminAuthResult> {

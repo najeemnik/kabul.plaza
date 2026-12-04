@@ -2,7 +2,7 @@ import { desc, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { writeAuditLog } from "@/lib/audit";
-import { requireAdmin } from "@/lib/auth";
+import { guardApi } from "@/lib/admin/guard";
 import { getDb } from "@/lib/db";
 import { portalRequests } from "@/lib/db/schema";
 import { errorResponse, okResponse } from "@/lib/security";
@@ -13,7 +13,7 @@ const QuerySchema = z.object({
 });
 
 export async function GET(request: NextRequest) {
-  const auth = await requireAdmin(request);
+  const auth = await guardApi(request, "inquiries:read");
   if (!auth.ok) return auth.response;
 
   const parsed = QuerySchema.safeParse(

@@ -73,7 +73,7 @@ async function main() {
 
   const [created] = await db
     .insert(adminUsers)
-    .values({ email, passwordHash, role: "admin" })
+    .values({ email, passwordHash, role: "super_admin", name: email.split("@")[0] })
     .returning({ id: adminUsers.id });
 
   await writeAuditLog({

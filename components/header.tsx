@@ -10,20 +10,25 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { LANGS, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { useUI, type LandTab } from "@/lib/ui-context";
-import { projects, type ProjectStatus } from "@/data/projects";
+import { telHref, useSiteContact } from "@/lib/site-content";
+import type { ProjectStatus } from "@/data/projects";
 import { Button, Monogram, buttonClasses, cn } from "./ui";
 
 const statusDot: Record<ProjectStatus, string> = {
   active: "bg-[#10B981]",
   pre_sale: "bg-[#F59E0B]",
   coming_soon: "bg-[#0EA5E9]",
+  completed: "bg-[#64748B]",
 };
 
 export function Header() {
-  const { t, lang, setLang } = useI18n();
-  const { scrollTo, selectProject, openResource, openLand } = useUI();
+  const { t, lang, languages, setLang } = useI18n();
+  const { projectList, scrollTo, selectProject, openResource, openLand } = useUI();
+  const contact = useSiteContact();
+  const phone = contact.phone || t("topbar.phone");
+  const address = contact.address || t("topbar.address");
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
@@ -80,7 +85,7 @@ export function Header() {
       label: t("nav.communities"),
       items: [
         { label: t("nav.areaMap"), action: () => go("communities") },
-        ...projects.map((project) => ({
+        ...projectList.map((project) => ({
           label: `${project.serial} · ${project.name[lang]}`,
           status: project.status,
           action: () => {
@@ -126,12 +131,10 @@ export function Header() {
         <div className="kp-container flex h-10 items-center justify-between gap-4">
           <p className="hidden min-w-0 items-center gap-2 truncate lg:flex">
             <Building2 className="h-3.5 w-3.5 shrink-0 text-sage-brand" aria-hidden />
-            <span className="truncate">{t("topbar.address")}</span>
+            <span className="truncate">{address}</span>
           </p>
           <div className="flex items-center gap-2 lg:hidden">
-            <span className="inline-flex h-6 items-center rounded-full bg-sage-tint px-2.5 font-bold text-sage-dark">
-              KP
-            </span>
+            <Monogram className="h-7 w-7 rounded-lg" />
             <span className="font-semibold text-slate-brand">
               {lang === "en" ? "Kabul Plaza" : "کابل پلازا"}
             </span>
@@ -142,19 +145,19 @@ export function Header() {
               {t("topbar.trust")}
             </span>
             <a
-              href="tel:+93782222279"
+              href={telHref(phone)}
               className="inline-flex items-center gap-1.5 font-semibold text-slate-brand transition-colors hover:text-sage-brand"
               dir="ltr"
             >
               <Phone className="h-3.5 w-3.5" aria-hidden />
-              {t("topbar.phone")}
+              {phone}
             </a>
             <div
               className="hidden items-center rounded-full border border-card-border bg-white p-0.5 sm:flex"
               role="group"
               aria-label={t("nav.language")}
             >
-              {LANGS.map((item) => (
+              {languages.map((item) => (
                 <button
                   key={item.code}
                   type="button"
@@ -353,7 +356,7 @@ export function Header() {
 
             <div className="flex-1 space-y-6 px-5 py-6">
               <div className="flex items-center gap-2 rounded-full border border-card-border bg-white p-1 sm:hidden">
-                {LANGS.map((item) => (
+                {languages.map((item) => (
                   <button
                     key={item.code}
                     type="button"
@@ -435,12 +438,12 @@ export function Header() {
                 {t("nav.contact")}
               </button>
               <a
-                href="tel:+93782222279"
+                href={telHref(phone)}
                 className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-sage-brand"
                 dir="ltr"
               >
                 <Phone className="h-4 w-4" aria-hidden />
-                {t("topbar.phone")}
+                {phone}
               </a>
               <p className="mt-2 text-center text-[11px] text-ink-muted">
                 {t("topbar.hours")}

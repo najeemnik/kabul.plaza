@@ -315,9 +315,129 @@ html[dir="rtl"] .kp-progress {
   border-radius: 999px;
 }
 
+@keyframes kp-intro-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.965);
+    clip-path: inset(0 0 35% 0);
+    filter: blur(5px) drop-shadow(0 20px 36px rgba(35, 51, 66, 0.12));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    clip-path: inset(0 0 0 0);
+    filter: blur(0) drop-shadow(0 20px 36px rgba(35, 51, 66, 0.12));
+  }
+}
+@keyframes kp-intro-line {
+  from { opacity: 0; transform: scaleX(0); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+@keyframes kp-intro-copy {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes kp-intro-frame {
+  from { opacity: 0; transform: scale(0.82); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes kp-intro-halo {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.kp-brand-intro {
+  opacity: 1;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+.kp-brand-intro--leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.kp-intro-seen [data-brand-intro] {
+  display: none !important;
+}
+.kp-brand-intro__halo {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(42rem 32rem at 50% 42%, rgba(46, 90, 80, 0.12), transparent 68%),
+    radial-gradient(30rem 24rem at 50% 60%, rgba(197, 155, 69, 0.09), transparent 70%);
+  animation: kp-intro-halo 2s ease-out both;
+}
+.kp-brand-intro__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(35, 51, 66, 0.018) 0,
+    rgba(35, 51, 66, 0.018) 1px,
+    transparent 1px,
+    transparent 7px
+  );
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+.kp-brand-intro__frame {
+  position: absolute;
+  inset: 1.25rem;
+  pointer-events: none;
+}
+.kp-brand-intro__frame span {
+  position: absolute;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-color: rgba(46, 90, 80, 0.32);
+  border-style: solid;
+  animation: kp-intro-frame 1.1s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.kp-brand-intro__frame span:nth-child(1) {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  border-width: 1px 0 0 1px;
+}
+.kp-brand-intro__frame span:nth-child(2) {
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  border-width: 1px 1px 0 0;
+}
+.kp-brand-intro__frame span:nth-child(3) {
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  border-width: 0 0 1px 1px;
+}
+.kp-brand-intro__frame span:nth-child(4) {
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  border-width: 0 1px 1px 0;
+}
+.kp-brand-intro__mark {
+  width: min(72vw, 21rem);
+  filter: drop-shadow(0 20px 36px rgba(35, 51, 66, 0.12));
+  animation: kp-intro-reveal 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.kp-brand-intro__line {
+  width: min(52vw, 13rem);
+  height: 1px;
+  margin-top: 1.4rem;
+  transform-origin: center;
+  background: linear-gradient(90deg, transparent, #2e5a50, #b88a3b, #2e5a50, transparent);
+  animation: kp-intro-line 1.1s 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.kp-brand-intro__tagline {
+  animation: kp-intro-copy 0.8s 0.72s ease-out both;
+}
+.kp-brand-intro__skip {
+  animation: kp-intro-copy 0.7s 1s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .kp-brand-intro {
+    display: none;
   }
   .kp-kenburns,
   .kp-progress {

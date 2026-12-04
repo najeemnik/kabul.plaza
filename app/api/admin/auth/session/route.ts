@@ -10,6 +10,7 @@ export async function GET(request: NextRequest) {
     user: {
       id: auth.session.userId,
       email: auth.session.email,
+      name: auth.session.name,
       role: auth.session.role,
     },
     expiresAt: auth.session.expiresAt.toISOString(),
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
       user: {
         id: auth.session.userId,
         email: auth.session.email,
+        name: auth.session.name,
         role: auth.session.role,
       },
       csrfToken,

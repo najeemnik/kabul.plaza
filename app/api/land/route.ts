@@ -1,9 +1,9 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { connection, NextRequest } from "next/server";
 import { z } from "zod";
 import { writeAuditLog } from "@/lib/audit";
 import { getDb } from "@/lib/db";
-import { landRegistrations } from "@/lib/db/schema";
+import { landRegistrations, projects } from "@/lib/db/schema";
 import {
   clientIp,
   errorResponse,
@@ -31,6 +31,7 @@ const LandSchema = z.object({
   deedStatus: z.enum(["sharia", "court", "pending", "none"]).optional().nullable(),
   message: z.string().trim().max(1000).optional().nullable(),
   locale: z.enum(["fa", "en", "ps"]).default("fa"),
+  projectId: z.coerce.number().int().positive().optional().nullable(),
   website: z.string().max(200).optional(),
 });
 
@@ -67,6 +68,14 @@ export async function POST(request: NextRequest) {
 
   try {
     const db = await getDb();
+    if (data.projectId) {
+      const [project] = await db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(eq(projects.id, data.projectId))
+        .limit(1);
+      if (!project) return errorResponse("Project not found", 400);
+    }
     const [row] = await db
       .insert(landRegistrations)
       .values({
@@ -79,6 +88,7 @@ export async function POST(request: NextRequest) {
         deedStatus: data.deedStatus ?? null,
         message: data.message ? sanitizeString(data.message) : null,
         locale: data.locale,
+        projectId: data.projectId ?? null,
       })
       .returning({ id: landRegistrations.id });
 

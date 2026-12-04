@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui-context";
-import { projects } from "@/data/projects";
+import { safeHref, safeImageSrc, useSiteContent } from "@/lib/site-content";
 import { Button, Reveal, buttonClasses, cn } from "./ui";
 
 const SLIDE_DURATION = 6500;
@@ -27,19 +27,43 @@ const slideImages = [
   "/images/hero-masterplan.jpg",
 ];
 
-const slideProjects = ["kp-101", "kp-101", "kp-204", "kp-415"];
-
 export function Hero() {
   const { t, ta, lang } = useI18n();
-  const { scrollTo, openLand, selectProject } = useUI();
-  const slides = ta<{ title: string; caption: string }[]>("hero.slides");
+  const { projectList, scrollTo, openLand, selectProject } = useUI();
+  const { content } = useSiteContent();
+  const translatedSlides = ta<{ title: string; caption: string }[]>("hero.slides");
+  const managedSlides = (content.hero?.slides ?? []).filter(
+    (slide) => slide.title || slide.subtitle || slide.image,
+  );
+  const slides = managedSlides.length
+    ? managedSlides.map((slide) => ({
+        title: slide.title,
+        caption: slide.subtitle,
+      }))
+    : translatedSlides;
+  const slideSources = slides.map(
+    (_slide, slideIndex) =>
+      safeImageSrc(managedSlides[slideIndex]?.image) ??
+      slideImages[slideIndex % slideImages.length],
+  );
+  const slideCount = Math.max(1, slides.length);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchStart = useRef<number | null>(null);
+  const activeIndex = index % slideCount;
+  const activeProject = projectList.length
+    ? projectList[activeIndex % projectList.length]
+    : null;
+  const activeCtaHref = safeHref(managedSlides[activeIndex]?.ctaHref);
+  const activeCtaLabel =
+    managedSlides[activeIndex]?.ctaLabel || t("hero.explore");
 
-  const goTo = useCallback((next: number) => {
-    setIndex((next + slideImages.length) % slideImages.length);
-  }, []);
+  const goTo = useCallback(
+    (next: number) => {
+      setIndex((next + slideCount) % slideCount);
+    },
+    [slideCount],
+  );
 
   const next = useCallback(() => goTo(index + 1), [goTo, index]);
   const prev = useCallback(() => goTo(index - 1), [goTo, index]);
@@ -47,13 +71,14 @@ export function Hero() {
   useEffect(() => {
     if (paused) return;
     const timer = window.setInterval(() => {
-      setIndex((current) => (current + 1) % slideImages.length);
+      setIndex((current) => (current + 1) % slideCount);
     }, SLIDE_DURATION);
     return () => window.clearInterval(timer);
-  }, [paused, index]);
+  }, [paused, index, slideCount]);
 
   const explore = (slideIndex: number) => {
-    selectProject(slideProjects[slideIndex] ?? projects[0].id, true);
+    if (!projectList.length) return;
+    selectProject(projectList[slideIndex % projectList.length].id, true);
   };
 
   return (
@@ -131,7 +156,7 @@ export function Hero() {
             <div>
               <dt className="sr-only">{t("hero.statCommunities")}</dt>
               <dd className="nums-latin text-2xl font-bold text-slate-brand md:text-3xl">
-                {projects.length}
+                {projectList.length}
               </dd>
               <dd className="mt-1 text-[11px] leading-5 text-ink-muted md:text-xs">
                 {t("hero.statCommunities")}
@@ -196,11 +221,12 @@ export function Hero() {
                 touchStart.current = null;
               }}
             >
-              {slideImages.map((src, slideIndex) => {
-                const active = slideIndex === index;
+              {slides.map((_slide, slideIndex) => {
+                const src = slideSources[slideIndex];
+                const active = slideIndex === activeIndex;
                 return (
                   <div
-                    key={src}
+                    key={`${src}-${slideIndex}`}
                     className={cn(
                       "absolute inset-0 transition-opacity duration-1000 ease-out",
                       active ? "opacity-100" : "pointer-events-none opacity-0",
@@ -228,30 +254,38 @@ export function Hero() {
               <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-5 md:p-6">
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/85 px-3.5 py-1.5 text-[11px] font-bold text-slate-brand shadow-sm backdrop-blur">
                   <BadgeCheck className="h-3.5 w-3.5 text-sage-brand" aria-hidden />
-                  {projects.find((p) => p.id === slideProjects[index])?.serial ?? "KP"}
+                  {activeProject?.serial ?? "KP"}
                 </span>
                 <span className="nums-latin inline-flex items-center gap-1 rounded-full border border-white/50 bg-slate-brand/35 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur">
-                  {String(index + 1).padStart(2, "0")} / {String(slideImages.length).padStart(2, "0")}
+                  {String(activeIndex + 1).padStart(2, "0")} / {String(slideCount).padStart(2, "0")}
                 </span>
               </div>
 
               <div className="absolute inset-x-0 bottom-0 p-5 md:p-7">
                 <p className="max-w-lg text-lg font-semibold leading-7 text-white drop-shadow-sm md:text-xl">
-                  {slides[index]?.title}
+                  {slides[activeIndex]?.title}
                 </p>
                 <p className="mt-1.5 max-w-xl text-xs leading-6 text-white/90 md:text-sm">
-                  {slides[index]?.caption}
+                  {slides[activeIndex]?.caption}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => explore(index)}
-                    className={buttonClasses("light", "sm")}
-                  >
-                    {t("hero.explore")}
-                    <ArrowLeft className="hidden h-3.5 w-3.5 rtl:block" aria-hidden />
-                    <ArrowRight className="h-3.5 w-3.5 rtl:hidden" aria-hidden />
-                  </button>
+                  {activeCtaHref ? (
+                    <a href={activeCtaHref} className={buttonClasses("light", "sm")}>
+                      {activeCtaLabel}
+                      <ArrowLeft className="hidden h-3.5 w-3.5 rtl:block" aria-hidden />
+                      <ArrowRight className="h-3.5 w-3.5 rtl:hidden" aria-hidden />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => explore(activeIndex)}
+                      className={buttonClasses("light", "sm")}
+                    >
+                      {activeCtaLabel}
+                      <ArrowLeft className="hidden h-3.5 w-3.5 rtl:block" aria-hidden />
+                      <ArrowRight className="h-3.5 w-3.5 rtl:hidden" aria-hidden />
+                    </button>
+                  )}
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
@@ -275,11 +309,12 @@ export function Hero() {
             </div>
 
             <div className="mt-4 grid grid-cols-4 gap-2.5" role="tablist" aria-label={t("hero.slide")}>
-              {slideImages.map((src, slideIndex) => {
-                const active = slideIndex === index;
+              {slides.map((_slide, slideIndex) => {
+                const src = slideSources[slideIndex];
+                const active = slideIndex === activeIndex;
                 return (
                   <button
-                    key={src}
+                    key={`${src}-${slideIndex}`}
                     type="button"
                     role="tab"
                     aria-selected={active}

@@ -8,13 +8,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getProject, projects, type Project } from "@/data/projects";
+import { projects as fallbackProjects, type Project } from "@/data/projects";
 
 export type ResourceTab = "warranty" | "realtor" | "contact";
 export type LandTab = "buy" | "build";
 
 interface UIContextValue {
-  selectedProject: Project;
+  projectList: Project[];
+  selectedProject: Project | null;
   selectProject: (id: string, scrollToFloors?: boolean) => void;
   resourceTab: ResourceTab;
   setResourceTab: (tab: ResourceTab) => void;
@@ -27,8 +28,17 @@ interface UIContextValue {
 
 const UIContext = createContext<UIContextValue | null>(null);
 
-export function UIProvider({ children }: { children: ReactNode }) {
-  const [selectedProjectId, setSelectedProjectId] = useState(projects[0].id);
+export function UIProvider({
+  children,
+  initialProjects,
+}: {
+  children: ReactNode;
+  initialProjects?: Project[];
+}) {
+  const projectList = initialProjects ?? fallbackProjects;
+  const [selectedProjectId, setSelectedProjectId] = useState(
+    projectList[0]?.id ?? "",
+  );
   const [resourceTab, setResourceTab] = useState<ResourceTab>("warranty");
   const [landTab, setLandTab] = useState<LandTab>("buy");
 
@@ -68,7 +78,11 @@ export function UIProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<UIContextValue>(
     () => ({
-      selectedProject: getProject(selectedProjectId),
+      projectList,
+      selectedProject:
+        projectList.find((project) => project.id === selectedProjectId) ??
+        projectList[0] ??
+        null,
       selectProject,
       resourceTab,
       setResourceTab,
@@ -79,6 +93,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       scrollTo,
     }),
     [
+      projectList,
       selectedProjectId,
       selectProject,
       resourceTab,
@@ -91,7 +106,6 @@ export function UIProvider({ children }: { children: ReactNode }) {
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;
 }
-
 
 export function useUI() {
   const ctx = useContext(UIContext);

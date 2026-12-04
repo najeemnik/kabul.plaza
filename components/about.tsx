@@ -3,16 +3,33 @@
 import Image from "next/image";
 import { HardHat, Quote, ShieldCheck, Timer, BadgeCheck } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { useSiteContent } from "@/lib/site-content";
 import { Card, Reveal, SectionHeading } from "./ui";
 
 const standardIcons = [ShieldCheck, Timer, BadgeCheck];
 
 export function About() {
   const { t, ta } = useI18n();
-  const standards = ta<{ title: string; desc: string }[]>("about.standards");
+  const { content } = useSiteContent();
+  const translatedStandards = ta<{ title: string; desc: string }[]>("about.standards");
+  const managedServices = (content.services?.items ?? []).filter(
+    (item) => item.title || item.description,
+  );
+  const standards = managedServices.length
+    ? managedServices.map((item) => ({
+        title: item.title,
+        desc: item.description,
+      }))
+    : translatedStandards;
+  const company = content.company;
+  const highlights = (company?.highlights ?? []).filter(
+    (item) => item.title || item.value,
+  );
   const testimonials = ta<{ quote: string; name: string; role: string }[]>(
     "about.testimonials",
   );
+  const aboutTitle = company?.title || t("about.title");
+  const aboutBody = company?.body || t("about.body");
 
   return (
     <section id="about" className="bg-limestone py-20 md:py-28" aria-labelledby="about-title" tabIndex={-1}>
@@ -49,41 +66,54 @@ export function About() {
           </Reveal>
 
           <Reveal className="lg:col-span-6" delay={100}>
-            <SectionHeading
-              eyebrow={t("about.eyebrow")}
-              title={t("about.title")}
-            />
+            <SectionHeading eyebrow={t("about.eyebrow")} title={aboutTitle} />
             <p className="mt-5 text-sm leading-8 text-ink-secondary md:text-base">
-              {t("about.body")}
+              {aboutBody}
             </p>
             <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-divider py-6">
-              <div>
-                <dt className="sr-only">{t("about.statYears")}</dt>
-                <dd className="nums-latin text-2xl font-bold text-slate-brand md:text-3xl">
-                  18+
-                </dd>
-                <dd className="mt-1 text-[10px] leading-5 text-ink-muted md:text-[11px]">
-                  {t("about.statYears")}
-                </dd>
-              </div>
-              <div>
-                <dt className="sr-only">{t("about.statFamilies")}</dt>
-                <dd className="nums-latin text-2xl font-bold text-slate-brand md:text-3xl">
-                  640
-                </dd>
-                <dd className="mt-1 text-[10px] leading-5 text-ink-muted md:text-[11px]">
-                  {t("about.statFamilies")}
-                </dd>
-              </div>
-              <div>
-                <dt className="sr-only">{t("about.statEngineers")}</dt>
-                <dd className="nums-latin text-2xl font-bold text-slate-brand md:text-3xl">
-                  45
-                </dd>
-                <dd className="mt-1 text-[10px] leading-5 text-ink-muted md:text-[11px]">
-                  {t("about.statEngineers")}
-                </dd>
-              </div>
+              {highlights.length ? (
+                highlights.slice(0, 3).map((highlight, highlightIndex) => (
+                  <div key={`${highlight.title}-${highlightIndex}`}>
+                    <dt className="sr-only">{highlight.title}</dt>
+                    <dd className="nums-latin text-2xl font-bold text-slate-brand md:text-3xl">
+                      {highlight.value}
+                    </dd>
+                    <dd className="mt-1 text-[10px] leading-5 text-ink-muted md:text-[11px]">
+                      {highlight.title}
+                    </dd>
+                  </div>
+                ))
+              ) : (
+                <>
+                  <div>
+                    <dt className="sr-only">{t("about.statYears")}</dt>
+                    <dd className="nums-latin text-2xl font-bold text-slate-brand md:text-3xl">
+                      18+
+                    </dd>
+                    <dd className="mt-1 text-[10px] leading-5 text-ink-muted md:text-[11px]">
+                      {t("about.statYears")}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="sr-only">{t("about.statFamilies")}</dt>
+                    <dd className="nums-latin text-2xl font-bold text-slate-brand md:text-3xl">
+                      640
+                    </dd>
+                    <dd className="mt-1 text-[10px] leading-5 text-ink-muted md:text-[11px]">
+                      {t("about.statFamilies")}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="sr-only">{t("about.statEngineers")}</dt>
+                    <dd className="nums-latin text-2xl font-bold text-slate-brand md:text-3xl">
+                      45
+                    </dd>
+                    <dd className="mt-1 text-[10px] leading-5 text-ink-muted md:text-[11px]">
+                      {t("about.statEngineers")}
+                    </dd>
+                  </div>
+                </>
+              )}
             </dl>
             <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-sage-border bg-sage-tint px-4 py-2 text-[11px] font-bold text-sage-dark">
               <ShieldCheck className="h-4 w-4" aria-hidden />

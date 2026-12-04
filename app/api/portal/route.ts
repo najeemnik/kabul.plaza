@@ -1,8 +1,9 @@
+import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { writeAuditLog } from "@/lib/audit";
 import { getDb } from "@/lib/db";
-import { portalRequests } from "@/lib/db/schema";
+import { portalRequests, projects } from "@/lib/db/schema";
 import {
   clientIp,
   errorResponse,
@@ -16,7 +17,17 @@ import {
 } from "@/lib/security";
 
 const PortalSchema = z.object({
-  requestType: z.enum(["warranty", "realtor", "contact"]),
+  requestType: z.enum([
+    "warranty",
+    "realtor",
+    "contact",
+    "apartment",
+    "apartment_purchase",
+    "land_purchase",
+    "partnership",
+    "visit",
+    "cooperation",
+  ]),
   fullName: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(200).optional().nullable().or(z.literal("")),
   phone: z
@@ -32,6 +43,7 @@ const PortalSchema = z.object({
   warrantyTerm: z.enum(["90d", "1y", "2y"]).optional().nullable(),
   message: z.string().trim().min(5).max(2000),
   locale: z.enum(["fa", "en", "ps"]).default("fa"),
+  projectId: z.coerce.number().int().positive().optional().nullable(),
   website: z.string().max(200).optional(),
 });
 
@@ -68,6 +80,14 @@ export async function POST(request: NextRequest) {
 
   try {
     const db = await getDb();
+    if (data.projectId) {
+      const [project] = await db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(eq(projects.id, data.projectId))
+        .limit(1);
+      if (!project) return errorResponse("Project not found", 400);
+    }
     const [row] = await db
       .insert(portalRequests)
       .values({
@@ -80,6 +100,7 @@ export async function POST(request: NextRequest) {
         warrantyTerm: data.warrantyTerm ?? null,
         message: sanitizeString(data.message),
         locale: data.locale,
+        projectId: data.projectId ?? null,
       })
       .returning({ id: portalRequests.id });
 

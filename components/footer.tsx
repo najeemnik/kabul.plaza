@@ -3,11 +3,22 @@
 import { ArrowUp, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui-context";
+import {
+  safeHref,
+  telHref,
+  useSiteContact,
+  whatsappHref,
+} from "@/lib/site-content";
 import { Monogram } from "./ui";
 
 export function Footer() {
   const { t, lang } = useI18n();
   const { scrollTo, openLand, openResource } = useUI();
+  const contact = useSiteContact();
+  const phone = contact.phone || t("topbar.phone");
+  const email = contact.email || "info@kabulplaza.com";
+  const address = contact.address || t("footer.address");
+  const hours = contact.hours || t("topbar.hours");
 
   const links = [
     { label: t("nav.about"), action: () => scrollTo("about") },
@@ -37,25 +48,44 @@ export function Footer() {
               </div>
             </div>
             <p className="mt-5 max-w-md text-xs leading-7 text-ink-secondary">
-              {t("footer.about")}
+              {contact.companyBody || t("footer.about")}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a
-                href="tel:+93782222279"
+                href={telHref(phone)}
                 className="inline-flex items-center gap-2 rounded-full border border-card-border bg-white px-4 py-2 text-xs font-bold text-slate-brand transition-colors hover:border-sage-brand"
                 dir="ltr"
               >
                 <Phone className="h-3.5 w-3.5 text-sage-brand" aria-hidden />
-                {t("topbar.phone")}
+                {phone}
               </a>
               <a
-                href="mailto:info@kabulplaza.com"
+                href={`mailto:${email}`}
                 className="inline-flex items-center gap-2 rounded-full border border-card-border bg-white px-4 py-2 text-xs font-bold text-slate-brand transition-colors hover:border-sage-brand"
               >
                 <Mail className="h-3.5 w-3.5 text-sage-brand" aria-hidden />
-                {t("resources.email")}
+                {email}
               </a>
             </div>
+            {contact.social.length ? (
+              <div className="mt-5 flex flex-wrap gap-2">
+                {contact.social.map((item, index) => {
+                  const href = safeHref(item.url);
+                  if (!href) return null;
+                  return (
+                    <a
+                      key={`${item.platform}-${index}`}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-full border border-card-border bg-white px-3.5 py-1.5 text-[11px] font-bold text-ink-secondary transition-colors hover:border-sage-brand hover:text-sage-brand"
+                    >
+                      {item.platform}
+                    </a>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
 
           <div className="lg:col-span-3">
@@ -84,25 +114,25 @@ export function Footer() {
             <address className="mt-5 space-y-4 not-italic">
               <p className="flex items-start gap-3 text-xs leading-7 text-ink-secondary">
                 <MapPin className="mt-1 h-4 w-4 shrink-0 text-sage-brand" aria-hidden />
-                {t("footer.address")}
+                {address}
               </p>
               <p className="flex items-center gap-3 text-xs text-ink-secondary">
                 <Phone className="h-4 w-4 shrink-0 text-sage-brand" aria-hidden />
-                <a href="tel:+93782222279" dir="ltr" className="hover:text-sage-brand">
-                  {t("topbar.phone")}
+                <a href={telHref(phone)} dir="ltr" className="hover:text-sage-brand">
+                  {phone}
                 </a>
               </p>
               <p className="flex items-center gap-3 text-xs text-ink-secondary">
                 <Mail className="h-4 w-4 shrink-0 text-sage-brand" aria-hidden />
                 <a
-                  href="mailto:info@kabulplaza.com"
+                  href={`mailto:${email}`}
                   className="hover:text-sage-brand"
                 >
-                  {t("resources.email")}
+                  {email}
                 </a>
               </p>
               <p className="text-[11px] leading-6 text-ink-secondary">
-                {t("topbar.hours")}
+                {hours}
               </p>
             </address>
           </div>
@@ -130,9 +160,10 @@ export function Footer() {
 
 export function FloatingWhatsApp() {
   const { t } = useI18n();
+  const contact = useSiteContact();
   return (
     <a
-      href="https://wa.me/937822222279"
+      href={whatsappHref(contact.whatsapp || contact.phone)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={t("floor.whatsapp")}
