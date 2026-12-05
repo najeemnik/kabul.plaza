@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { addCalendarMonths, scheduleView } from "../lib/sales/schedule";
+import { estimate, publicUnitPrice } from "../lib/compare/pricing";
+import { floorPriceMinor } from "../lib/sales/pricing";
+import { installmentAmounts, WorkflowError } from "../lib/sales/workflow";
+const policy = { referenceFloor: 1, incrementBps: 150, incrementsPerFloor: 1 };
+assert.deepEqual([1, 2, 3, 4].map(floor => floorPriceMinor(1250, floor, policy)), [125000, 126875, 128778, 130710]);
+assert.equal(floorPriceMinor(1250, 0, policy), 123153);
+assert.equal(floorPriceMinor(1250, 30, { ...policy, incrementsPerFloor: 10 }), null);
+assert.equal(floorPriceMinor(0, 1, policy), null);
+const plan = installmentAmounts(10001, 2501, 6);
+assert.equal(plan.monthly * 5 + plan.final + 2501, 10001);
+assert.throws(() => installmentAmounts(10000, 2499, 6), WorkflowError);
+assert.throws(() => installmentAmounts(10000, 8001, 6), WorkflowError);
+assert.throws(() => installmentAmounts(10000, 2500, 5), WorkflowError);
+assert.throws(() => installmentAmounts(10000, 2500, 37), WorkflowError);
+console.log("Exact pricing and installment checks passed.");
+
+assert.equal(addCalendarMonths("2024-01-31", 1), "2024-02-29");
+assert.equal(addCalendarMonths("2024-01-31", 2), "2024-03-31");
+const view = scheduleView({ downPaymentMinor: 1000, months: 2, monthlyMinor: 500, finalMinor: 501 }, "2024-01-31", 1250, new Date("2024-02-02T00:00:00Z"));
+assert.equal(view[0].status, "overdue");
+assert.equal(view[0].paidMinor, 250);
+assert.equal(view[1].status, "pending");
+assert.throws(() => addCalendarMonths("2024-02-30", 1));
+
+const comparisonPolicy = { minDownPercent: 25, maxDownPercent: 80, minMonths: 6, maxMonths: 36 };
+assert.equal(publicUnitPrice({ pricePerSqmMinor: null, pricePerSqm: null, floor: 2 }, { pricePerSqm: 1250 }, policy, floorPriceMinor), 126875);
+assert.equal(publicUnitPrice({ pricePerSqmMinor: null, pricePerSqm: null, floor: 2 }, { pricePerSqm: 1250 }, null, floorPriceMinor), null);
+assert.equal(publicUnitPrice({ pricePerSqmMinor: 150001, pricePerSqm: 800, floor: 2 }, { pricePerSqm: 1250 }, policy, floorPriceMinor), 150001);
+const comparison = estimate(BigInt(12500000), 40, 18);
+assert.equal(comparison.down, BigInt(5000000));
+const saleEstimate = installmentAmounts(12500000, Number(comparison.down), 18, comparisonPolicy);
+assert.equal(Number(comparison.monthly), saleEstimate.monthly);
+assert.equal(Number(comparison.final), saleEstimate.final);

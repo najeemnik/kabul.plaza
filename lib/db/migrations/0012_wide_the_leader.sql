@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "features" jsonb DEFAULT '{"fa":[],"en":[],"ps":[]}'::jsonb NOT NULL;
