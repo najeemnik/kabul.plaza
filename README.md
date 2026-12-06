@@ -55,7 +55,7 @@ this revokes all existing sessions for that administrator.
   - `GET /api/admin/registrations/land`
   - `GET /api/admin/registrations/portal`
   - `GET /api/admin/audit-logs`
-- Admin passwords use bcrypt with cost 12. Sessions use random opaque tokens,
+- New admin passwords use versioned SHA-384 prehashing followed by bcrypt (cost 12), preventing bcrypt’s 72-byte truncation. Legacy bcrypt passwords under 72 UTF-8 bytes remain valid; legacy passwords of 72 bytes or more must be reset by an authorized administrator or bootstrap. Sessions use random opaque tokens,
   SHA-256 token digests in the database, `HttpOnly` cookies, `SameSite=Strict`,
   `Secure` in production, absolute expiration, and idle expiration.
 - State-changing admin requests require a per-session CSRF token in

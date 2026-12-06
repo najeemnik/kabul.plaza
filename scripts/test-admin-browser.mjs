@@ -96,6 +96,7 @@ try {
   await page.getByRole('status').getByText('Saved').waitFor();
   await page.evaluate(() => { localStorage.setItem('kp-lang', 'en'); });
   await page.goto(`${base}/visit?project=KP-101&lang=en`);
+  await page.waitForLoadState('networkidle');
   await page.getByLabel('Preferred date').fill(visitDate);
   await page.getByLabel('Preferred time').locator('option[value="09:00"]').waitFor({ state: 'attached' });
   await page.getByLabel('Preferred time').selectOption('09:00');
@@ -620,6 +621,25 @@ try {
   assert.equal(await page.locator('table').count(), 0);
   await page.unroute('**/api/public/compare?**');
   console.log('✓ Comparison: four-unit limit, cross-project selection, prices, shared link, print, fresh status, failure and mobile locales');
+  // Additional tablet and desktop layout coverage for every admin section and
+  // major public routes, each in all three locales. Fixtures remain isolated.
+  for (const width of [390, 768, 1024, 1440]) for (const [language, direction] of [['fa', 'rtl'], ['en', 'ltr'], ['ps', 'rtl']]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(language => { localStorage.setItem('kp-admin-lang', language); localStorage.setItem('kp-lang', language); }, language);
+    for (const route of routes) {
+      await page.goto(`${base}/admin/${route}`);
+      await page.locator('main h1').waitFor();
+      await page.waitForFunction(([l, d]) => document.documentElement.lang === l && document.documentElement.dir === d, [language, direction]);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `admin ${route} ${language} ${width} overflow`);
+    }
+    for (const route of ['/', '/about', `/projects/${comparisonFixture.firstSlug}?lang=${language}`, `/visit?lang=${language}`, `/compare?lang=${language}`]) {
+      await page.goto(`${base}${route}`);
+      await page.locator('main:visible').first().waitFor();
+      await page.waitForFunction(([l, d]) => document.documentElement.lang === l && document.documentElement.dir === d, [language, direction]);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `public ${route} ${language} ${width} overflow`);
+    }
+    console.log(`✓ ${width}px ${language}: 12 admin and 5 public routes`);
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${base}/admin/dashboard`);
   await page.locator('main h1').waitFor();

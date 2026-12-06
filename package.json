@@ -20,7 +20,8 @@
     "test:migrations": "node scripts/test-migrations.mjs",
     "worker:expiry": "tsx scripts/reservation-expiry-worker.ts",
     "test:expiry": "tsx scripts/test-expiry-worker.ts",
-    "test:map": "tsx scripts/test-map-config.ts"
+    "test:map": "tsx scripts/test-map-config.ts",
+    "test:security": "tsx scripts/test-security.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

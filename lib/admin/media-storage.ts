@@ -146,24 +146,6 @@ export async function deleteStoredMedia(
   );
 }
 
-export async function readStoredMedia(relativePath: string): Promise<Buffer | null> {
-  const normalized = path.posix.normalize(relativePath);
-  if (
-    normalized.startsWith("../") ||
-    normalized.includes("\0") ||
-    !/^(images|videos)\/[a-f0-9-]+(?:\.thumb)?\.(webp|mp4|webm)$/.test(normalized)
-  ) {
-    return null;
-  }
-  const root = mediaRoot();
-  const target = path.join(/* turbopackIgnore: true */ root, normalized);
-  if (!target.startsWith(`${root}${path.sep}`)) return null;
-  try {
-    return await fs.readFile(/* turbopackIgnore: true */ target);
-  } catch {
-    return null;
-  }
-}
 /** Resolve a validated local media path without reading the entire file into memory. */
 export async function storedMediaFile(relativePath: string): Promise<{ path: string; size: number } | null> {
   const normalized = path.posix.normalize(relativePath);

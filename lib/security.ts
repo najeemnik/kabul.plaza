@@ -85,12 +85,6 @@ export function sanitizeString(value: string): string {
   return stripTags(value).replace(/\s{3,}/g, "  ");
 }
 
-export function safeWhatsAppUrl(phone: string, message: string): string | null {
-  const digits = phone.replace(/[^0-9]/g, "");
-  if (digits.length < 8 || digits.length > 15) return null;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message.slice(0, 500))}`;
-}
-
 export async function rateLimit(
   identifier: string,
   options: RateLimitOptions = {},
@@ -161,29 +155,54 @@ export function rateLimitResponse(result: RateLimitResult): NextResponse {
   });
 }
 
+/** Read at most maxBytes, including chunked requests without Content-Length. */
+export async function readLimitedBody(
+  request: NextRequest,
+  maxBytes: number,
+): Promise<{ ok: true; data: Uint8Array<ArrayBuffer> } | { ok: false; response: NextResponse }> {
+  const length = request.headers.get("content-length");
+  if (length !== null && (!/^\d+$/.test(length) || !Number.isSafeInteger(Number(length)))) {
+    return { ok: false, response: errorResponse("Invalid Content-Length", 400) };
+  }
+  if (length !== null && Number(length) > maxBytes) {
+    return { ok: false, response: errorResponse("Payload too large", 413) };
+  }
+  if (!request.body) return { ok: true, data: new Uint8Array(0) };
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        void reader.cancel().catch(() => undefined);
+        return { ok: false, response: errorResponse("Payload too large", 413) };
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return { ok: true, data: bytes };
+  } catch {
+    return { ok: false, response: errorResponse("Unable to read request body", 400) };
+  } finally { reader.releaseLock(); }
+}
+
 export async function parseJsonBody(
   request: NextRequest,
   maxBytes: number,
-): Promise<
-  { ok: true; data: unknown } | { ok: false; response: NextResponse }
-> {
+): Promise<{ ok: true; data: unknown } | { ok: false; response: NextResponse }> {
+  const body = await readLimitedBody(request, maxBytes);
+  if (!body.ok) return body;
   let text: string;
-  try {
-    text = await request.text();
-  } catch {
-    return { ok: false, response: errorResponse("Unable to read request body", 400) };
-  }
-  if (Buffer.byteLength(text, "utf8") > maxBytes) {
-    return { ok: false, response: errorResponse("Payload too large", 413) };
-  }
-  if (!text.trim()) {
-    return { ok: false, response: errorResponse("Request body is required", 400) };
-  }
-  try {
-    return { ok: true, data: JSON.parse(text) };
-  } catch {
-    return { ok: false, response: errorResponse("Malformed JSON body", 400) };
-  }
+  try { text = new TextDecoder("utf-8", { fatal: true }).decode(body.data); }
+  catch { return { ok: false, response: errorResponse("Malformed JSON body", 400) }; }
+  if (!text.trim()) return { ok: false, response: errorResponse("Request body is required", 400) };
+  try { return { ok: true, data: JSON.parse(text) }; }
+  catch { return { ok: false, response: errorResponse("Malformed JSON body", 400) }; }
 }
 
 const noStoreHeaders = {

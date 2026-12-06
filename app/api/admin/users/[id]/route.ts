@@ -1,12 +1,12 @@
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { actor, guardApi } from "@/lib/admin/guard";
 import { UserPatchSchema } from "@/lib/admin/validators";
 import { writeAuditLog } from "@/lib/audit";
-import { deleteAllAdminSessions, hashPassword } from "@/lib/auth";
+import { hashPassword } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { adminUsers } from "@/lib/db/schema";
+import { adminSessions, adminUsers } from "@/lib/db/schema";
 import {
   errorResponse,
   okResponse,
@@ -24,15 +24,21 @@ async function updateStaff(
   changes: z.infer<typeof UserPatchSchema>,
 ) {
   const db = await getDb();
-  let passwordChanged = false;
   const passwordHash = changes.password ? await hashPassword(changes.password) : null;
 
   await db.transaction(async (tx) => {
+    // Lock active super admins in a stable order before changing roles or
+    // activation, preventing concurrent requests from removing the last one.
+    const activeSuperAdmins = (changes.role !== undefined || changes.active !== undefined)
+      ? await tx.select({ id: adminUsers.id }).from(adminUsers)
+        .where(and(eq(adminUsers.role, "super_admin"), eq(adminUsers.active, true)))
+        .orderBy(asc(adminUsers.id)).for("update")
+      : [];
     const [target] = await tx
       .select()
       .from(adminUsers)
       .where(eq(adminUsers.id, targetId))
-      .limit(1);
+      .for("update");
     if (!target) throw new Error("NOT_FOUND");
 
     const nextRole = changes.role ?? target.role;
@@ -45,17 +51,7 @@ async function updateStaff(
       target.role === "super_admin" &&
       (!nextActive || nextRole !== "super_admin")
     ) {
-      const [remaining] = await tx
-        .select({ count: sql<number>`count(*)::int` })
-        .from(adminUsers)
-        .where(
-          and(
-            eq(adminUsers.role, "super_admin"),
-            eq(adminUsers.active, true),
-            ne(adminUsers.id, targetId),
-          ),
-        );
-      if (Number(remaining?.count ?? 0) < 1) throw new LastSuperAdminError();
+      if (!activeSuperAdmins.some((user) => user.id !== targetId)) throw new LastSuperAdminError();
     }
 
     const update: Partial<typeof adminUsers.$inferInsert> = {
@@ -69,14 +65,12 @@ async function updateStaff(
       update.passwordChangedAt = new Date();
       update.failedLoginAttempts = 0;
       update.lockedUntil = null;
-      passwordChanged = true;
     }
     await tx.update(adminUsers).set(update).where(eq(adminUsers.id, targetId));
+    if (passwordHash || changes.active === false || changes.role !== undefined) {
+      await tx.delete(adminSessions).where(eq(adminSessions.userId, targetId));
+    }
   });
-
-  if (passwordChanged || changes.active === false || changes.role) {
-    await deleteAllAdminSessions(targetId);
-  }
 }
 
 export async function PATCH(request: NextRequest, context: Context) {

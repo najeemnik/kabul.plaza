@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import sharp from "sharp";
+import ExcelJS from "exceljs";
 import pg from "pg";
 
 const root = process.cwd();
@@ -347,6 +348,25 @@ async function main() {
       body: JSON.stringify(payload),
     });
     assert.equal(crossOrigin.status, 403);
+  });
+
+  await test("security headers, traversal and bounded chunked JSON", async () => {
+    const home = await fetch(`${base}/`);
+    assert.equal(home.status, 200);
+    const csp = home.headers.get('content-security-policy') || '';
+    assert.match(csp, /frame-ancestors 'none'/); assert.match(csp, /object-src 'none'/); assert.match(csp, /nonce-/);
+    assert.equal(home.headers.get('x-frame-options'), 'DENY'); assert.equal(home.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(home.headers.get('x-powered-by'), null);
+    for (const pathname of ['/api/media/file/%2e%2e%2f.env', '/api/media/file/images/../../../.env', '/api/media/file/images/00000000-0000-0000-0000-000000000000.webp']) {
+      const response = await fetch(`${base}${pathname}`); assert.notEqual(response.status, 200, pathname);
+    }
+    const stream = new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array(40000).fill(120)); controller.enqueue(new Uint8Array(40001).fill(120)); controller.close(); } });
+    const response = await fetch(`${base}/api/admin/projects`, { method: 'POST', headers: { Origin: base, Cookie: admin.cookie, 'x-csrf-token': admin.csrf, 'Content-Type': 'application/json' }, body: stream, duplex: 'half' });
+    assert.equal(response.status, 413);
+    const malformed = await fetch(`${base}/api/admin/projects`, { method: 'POST', headers: { Origin: base, Cookie: admin.cookie, 'x-csrf-token': admin.csrf, 'Content-Type': 'application/json' }, body: '{"bad"' });
+    assert.equal(malformed.status, 400);
+    const malformedMultipart = await fetch(`${base}/api/admin/media`, { method: 'POST', headers: { Origin: base, Cookie: admin.cookie, 'x-csrf-token': admin.csrf, 'Content-Type': 'multipart/form-data; boundary=fixture' }, body: 'not a valid multipart body' });
+    assert.equal(malformedMultipart.status, 400);
   });
 
   await test("Administrator creates/edits/publishes/unpublishes/archives a project", async () => {
@@ -890,6 +910,15 @@ async function main() {
     assert.equal(forbidden.status, 403);
   });
 
+  await test("spreadsheet export preserves untrusted values as text, not formulas", async () => {
+    const created = await request('/api/admin/units', { method: 'POST', session: admin, body: { projectId, code: '=1+2', floor: 100, areaSqm: 80, status: 'available' } });
+    assert.equal(created.status, 201, JSON.stringify(created.payload));
+    const response = await request('/api/admin/reports?type=units&locale=en&format=xlsx', { session: admin }); assert.equal(response.status, 200);
+    const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(response.payload);
+    const values = []; workbook.eachSheet(sheet => sheet.eachRow(row => row.eachCell(cell => values.push(cell.value))));
+    assert.ok(values.includes('=1+2')); assert.ok(!values.some(value => value && typeof value === 'object' && 'formula' in value));
+  });
+
   await test("financial corrections are authorized, immutable, reconciled, and allow a new sale", async () => {
     const post = (session, body) => request("/api/admin/sales-workflow", { method: "POST", session, body });
     const made = await request("/api/admin/units", { method: "POST", session: admin, body: { projectId, code: "CORRECTION-TEST", floor: 4, areaSqm: 90, status: "available" } });
@@ -1013,6 +1042,19 @@ async function main() {
       denied = true;
     }
     assert.equal(denied, true);
+  });
+
+  await test("concurrent password changes allow only one winner and revoke old sessions", async () => {
+    const created = await request('/api/admin/users', { method: 'POST', session: superAdmin, body: { name: 'Password Test', email: 'password-test@test.local', password: PASSWORD, role: 'viewer', active: true } });
+    assert.equal(created.status, 201);
+    const oldSession = await login('password-test@test.local');
+    const passwords = ['NewPassword12345A', 'NewPassword12345B'];
+    const results = await Promise.all(passwords.map(newPassword => request('/api/admin/auth/change-password', { method: 'POST', session: oldSession, body: { currentPassword: PASSWORD, newPassword } })));
+    assert.equal(results.filter(result => result.status === 200).length, 1, JSON.stringify(results.map(result => result.status)));
+    assert.equal((await request('/api/admin/auth/session', { session: oldSession })).status, 401);
+    const winner = passwords[results.findIndex(result => result.status === 200)];
+    const newSession = await login('password-test@test.local', winner);
+    assert.equal((await request('/api/admin/auth/session', { session: newSession })).status, 200);
   });
 
   await test("project detail slug, localization, structure and linked inquiry validation", async () => {

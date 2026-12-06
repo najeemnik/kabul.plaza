@@ -27,7 +27,7 @@ export function VisitForm({ projects, initialProject, initialUnit }: { projects:
     if (!project || !date) return;
     const controller = new AbortController();
     const frame = requestAnimationFrame(() => setLoading(true));
-    fetch(`/api/public/visits/slots?project=${encodeURIComponent(project)}&date=${encodeURIComponent(date)}`, { signal: controller.signal }).then(r => r.ok ? r.json() : null).then(data => setSlots(data?.slots ?? [])).catch(() => {}).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    fetch(`/api/public/visits/slots?project=${encodeURIComponent(project)}&date=${encodeURIComponent(date)}`, { signal: controller.signal }).then(r => r.ok ? r.json() : null).then(data => setSlots(data?.slots ?? [])).catch(() => {}).finally(() => { cancelAnimationFrame(frame); if (!controller.signal.aborted) setLoading(false); });
     return () => { controller.abort(); cancelAnimationFrame(frame); };
   }, [project, date]);
   async function submit(event: FormEvent) {

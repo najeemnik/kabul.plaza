@@ -6,7 +6,6 @@ import {
   createAdminSession,
   dummyPasswordHash,
   registerFailedLogin,
-  resetLoginFailures,
   setAdminSessionCookie,
   verifyPassword,
 } from "@/lib/auth";
@@ -84,35 +83,17 @@ export async function POST(request: NextRequest) {
       user.passwordHash,
     );
 
+    if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
+      await writeAuditLog({ action: "admin.login", outcome: "denied", actorUserId: user.id, actorEmail: user.email, request, metadata: { reason: "account_locked" } });
+      return errorResponse("Too many login attempts. Try again later.", 429, { retryAfter: Math.ceil((user.lockedUntil.getTime() - Date.now()) / 1000) });
+    }
     if (!validPassword) {
-      await registerFailedLogin(user.id, user.failedLoginAttempts);
-      await writeAuditLog({
-        action: "admin.login",
-        outcome: "failure",
-        actorUserId: user.id,
-        actorEmail: user.email,
-        request,
-        metadata: { reason: "invalid_credentials" },
-      });
+      await registerFailedLogin(user.id);
+      await writeAuditLog({ action: "admin.login", outcome: "failure", actorUserId: user.id, actorEmail: user.email, request, metadata: { reason: "invalid_credentials" } });
       return errorResponse("Invalid email or password", 401);
     }
-
-    if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
-      await writeAuditLog({
-        action: "admin.login",
-        outcome: "denied",
-        actorUserId: user.id,
-        actorEmail: user.email,
-        request,
-        metadata: { reason: "account_locked" },
-      });
-      return errorResponse("Too many login attempts. Try again later.", 429, {
-        retryAfter: Math.ceil((user.lockedUntil.getTime() - Date.now()) / 1000),
-      });
-    }
-
-    await resetLoginFailures(user.id);
-    const session = await createAdminSession(user.id, request);
+    const session = await createAdminSession(user.id, request, user.passwordHash);
+    if (!session) return errorResponse("Unable to sign in at this time", 401);
 
     await writeAuditLog({
       action: "admin.login",

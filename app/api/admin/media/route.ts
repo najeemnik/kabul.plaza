@@ -17,6 +17,7 @@ import {
   isJsonRequest,
   okResponse,
   parseJsonBody,
+  readLimitedBody,
   sanitizeString,
 } from "@/lib/security";
 
@@ -104,9 +105,13 @@ export async function POST(request: NextRequest) {
   if (!guard.ok) return guard.response;
 
   try {
-    const contentLength = request.headers.get("content-length");
-    if (contentLength && (!/^\d+$/.test(contentLength) || Number(contentLength) > 82 * 1024 * 1024)) return errorResponse("File is too large", 413);
-    const form = await request.formData();
+    const contentType = request.headers.get("content-type") || "";
+    if (!/^multipart\/form-data\s*;/i.test(contentType)) return errorResponse("Content-Type must be multipart/form-data", 415);
+    const body = await readLimitedBody(request, 82 * 1024 * 1024);
+    if (!body.ok) return body.response;
+    let form: FormData;
+    try { form = await new Response(body.data, { headers: { "Content-Type": contentType } }).formData(); }
+    catch { return errorResponse("Malformed multipart body", 400); }
     const file = form.get("file");
     if (!(file instanceof File)) return errorResponse("A file is required", 400);
 

@@ -1,17 +1,16 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { writeAuditLog } from "@/lib/audit";
 import {
   clearAdminSessionCookie,
-  deleteAllAdminSessions,
   hashPassword,
   requireAdmin,
   requireCsrf,
   verifyPassword,
 } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { adminUsers } from "@/lib/db/schema";
+import { adminSessions, adminUsers } from "@/lib/db/schema";
 import {
   errorResponse,
   isJsonRequest,
@@ -96,18 +95,19 @@ export async function POST(request: NextRequest) {
       return errorResponse("New password must be different", 400);
     }
 
-    await db
-      .update(adminUsers)
-      .set({
-        passwordHash: await hashPassword(parsed.data.newPassword),
-        passwordChangedAt: new Date(),
-        failedLoginAttempts: 0,
-        lockedUntil: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(adminUsers.id, user.id));
-
-    await deleteAllAdminSessions(user.id);
+    const passwordHash = await hashPassword(parsed.data.newPassword);
+    const changed = await db.transaction(async (tx) => {
+      // The compare-and-swap rejects a concurrent reset/change, and the row
+      // lock is held until all old sessions have been revoked.
+      const updated = await tx.update(adminUsers).set({
+        passwordHash, passwordChangedAt: new Date(), failedLoginAttempts: 0,
+        lockedUntil: null, updatedAt: new Date(),
+      }).where(and(eq(adminUsers.id, user.id), eq(adminUsers.passwordHash, user.passwordHash), eq(adminUsers.active, true))).returning({ id: adminUsers.id });
+      if (!updated.length) return false;
+      await tx.delete(adminSessions).where(eq(adminSessions.userId, user.id));
+      return true;
+    });
+    if (!changed) return errorResponse("Account changed; sign in and try again", 409);
 
     await writeAuditLog({
       action: "admin.password_change",

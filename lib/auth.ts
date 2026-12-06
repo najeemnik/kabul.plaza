@@ -1,6 +1,6 @@
 import { compare, hash } from "bcryptjs";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { connection, NextRequest, NextResponse } from "next/server";
 import { getDb } from "./db";
@@ -40,19 +40,27 @@ export type AdminAuthResult =
 
 let dummyHashPromise: Promise<string> | null = null;
 
-export function hashPassword(password: string): Promise<string> {
-  return hash(password, BCRYPT_COST);
+// Versioned prehash avoids bcrypt's 72-byte truncation for new passwords.
+// Existing raw-bcrypt hashes still work only for inputs under 72 UTF-8 bytes;
+// longer legacy passwords must be reset because their suffix was never checked.
+const PASSWORD_PREFIX = "$kp-bcrypt-sha384-v1$";
+function passwordPrehash(password: string): string {
+  return createHash("sha384").update("kabul-plaza-password-v1\0").update(password, "utf8").digest("base64");
+}
+export async function hashPassword(password: string): Promise<string> {
+  return PASSWORD_PREFIX + await hash(passwordPrehash(password), BCRYPT_COST);
 }
 
-export async function verifyPassword(
-  password: string,
-  passwordHash: string,
-): Promise<boolean> {
+export async function verifyPassword(password: string, passwordHash: string): Promise<boolean> {
   try {
+    if (passwordHash.startsWith(PASSWORD_PREFIX)) return await compare(passwordPrehash(password), passwordHash.slice(PASSWORD_PREFIX.length));
+    if (Buffer.byteLength(password, "utf8") >= 72) {
+      // Still execute bcrypt to avoid a visibly shorter path for rejected legacy inputs.
+      await compare("0".repeat(64), passwordHash);
+      return false;
+    }
     return await compare(password, passwordHash);
-  } catch {
-    return false;
-  }
+  } catch { return false; }
 }
 
 export function dummyPasswordHash(): Promise<string> {
@@ -77,22 +85,23 @@ export function getSessionCookieName(): string {
 export async function createAdminSession(
   userId: number,
   request: NextRequest,
-): Promise<{ token: string; csrfToken: string; expiresAt: Date }> {
+  expectedPasswordHash: string,
+): Promise<{ token: string; csrfToken: string; expiresAt: Date } | null> {
   const token = generateOpaqueToken();
   const csrfToken = generateOpaqueToken();
   const expiresAt = new Date(Date.now() + getSessionTtlSeconds() * 1000);
   const db = await getDb();
-
-  await db.insert(adminSessions).values({
-    tokenHash: tokenDigest(token),
-    userId,
-    csrfTokenHash: tokenDigest(csrfToken),
-    expiresAt,
-    ipHash: hashIdentifier(clientIp(request)),
-    userAgent: sanitizeString(request.headers.get("user-agent") || "").slice(0, 256),
+  return db.transaction(async tx => {
+    // Serialize session creation with account/password changes. An old password
+    // must not create a session after an administrator has reset it.
+    const [user] = await tx.select({ id: adminUsers.id, active: adminUsers.active, passwordHash: adminUsers.passwordHash, lockedUntil: adminUsers.lockedUntil })
+      .from(adminUsers).where(eq(adminUsers.id, userId)).for("update");
+    const now = new Date();
+    if (!user || !user.active || user.passwordHash !== expectedPasswordHash || (user.lockedUntil && user.lockedUntil > now)) return null;
+    await tx.update(adminUsers).set({ failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: now, updatedAt: now }).where(eq(adminUsers.id, userId));
+    await tx.insert(adminSessions).values({ tokenHash: tokenDigest(token), userId, csrfTokenHash: tokenDigest(csrfToken), expiresAt, ipHash: hashIdentifier(clientIp(request)), userAgent: sanitizeString(request.headers.get("user-agent") || "").slice(0, 256) });
+    return { token, csrfToken, expiresAt };
   });
-
-  return { token, csrfToken, expiresAt };
 }
 
 export function setAdminSessionCookie(
@@ -242,39 +251,16 @@ export async function deleteAdminSession(sessionId: number): Promise<void> {
   await db.delete(adminSessions).where(eq(adminSessions.id, sessionId));
 }
 
-export async function deleteAllAdminSessions(userId: number): Promise<void> {
+/** Increment atomically; failed attempts cannot clear an existing lock. */
+export async function registerFailedLogin(userId: number): Promise<void> {
   const db = await getDb();
-  await db.delete(adminSessions).where(eq(adminSessions.userId, userId));
-}
-
-export async function registerFailedLogin(
-  userId: number,
-  currentAttempts: number,
-): Promise<void> {
-  const db = await getDb();
-  const attempts = currentAttempts + 1;
-  const locked = attempts >= MAX_FAILED_LOGINS;
-  await db
-    .update(adminUsers)
-    .set({
-      failedLoginAttempts: locked ? 0 : attempts,
-      lockedUntil: locked ? new Date(Date.now() + LOCK_MINUTES * 60 * 1000) : null,
-      updatedAt: new Date(),
-    })
-    .where(eq(adminUsers.id, userId));
-}
-
-export async function resetLoginFailures(userId: number): Promise<void> {
-  const db = await getDb();
-  await db
-    .update(adminUsers)
-    .set({
-      failedLoginAttempts: 0,
-      lockedUntil: null,
-      lastLoginAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(eq(adminUsers.id, userId));
+  const now = new Date();
+  const until = new Date(now.getTime() + LOCK_MINUTES * 60 * 1000);
+  await db.update(adminUsers).set({
+    failedLoginAttempts: sql`case when ${adminUsers.lockedUntil} > ${now} then ${adminUsers.failedLoginAttempts} when ${adminUsers.failedLoginAttempts} + 1 >= ${MAX_FAILED_LOGINS} then 0 else ${adminUsers.failedLoginAttempts} + 1 end`,
+    lockedUntil: sql`case when ${adminUsers.lockedUntil} > ${now} then ${adminUsers.lockedUntil} when ${adminUsers.failedLoginAttempts} + 1 >= ${MAX_FAILED_LOGINS} then ${until} else null end`,
+    updatedAt: now,
+  }).where(eq(adminUsers.id, userId));
 }
 
 export { LOCK_MINUTES, MAX_FAILED_LOGINS };

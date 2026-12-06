@@ -2,9 +2,9 @@ import { loadEnvConfig } from "@next/env";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { writeAuditLog } from "../audit";
-import { deleteAllAdminSessions, hashPassword } from "../auth";
+import { hashPassword } from "../auth";
 import { closeDb, getDb } from "./index";
-import { adminUsers } from "./schema";
+import { adminSessions, adminUsers } from "./schema";
 
 loadEnvConfig(process.cwd());
 
@@ -50,17 +50,19 @@ async function main() {
   }
 
   if (existing) {
-    await db
-      .update(adminUsers)
-      .set({
-        passwordHash,
-        passwordChangedAt: new Date(),
-        failedLoginAttempts: 0,
-        lockedUntil: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(adminUsers.id, existing.id));
-    await deleteAllAdminSessions(existing.id);
+    await db.transaction(async (tx) => {
+      await tx
+        .update(adminUsers)
+        .set({
+          passwordHash,
+          passwordChangedAt: new Date(),
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(adminUsers.id, existing.id));
+      await tx.delete(adminSessions).where(eq(adminSessions.userId, existing.id));
+    });
     await writeAuditLog({
       action: "admin.bootstrap.password_reset",
       outcome: "success",
