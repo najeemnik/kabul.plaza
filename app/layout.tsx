@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { BrandIntro } from "@/components/brand-intro";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import "leaflet/dist/leaflet.css";
@@ -35,7 +37,7 @@ export const metadata: Metadata = {
       "Explore Kabul Plaza projects and construction services in Kabul.",
     images: [
       {
-        url: "/brand/kabul-plaza-logo-web.png",
+        url: "/brand/kabul-plaza-social.png",
         alt: "Kabul Plaza",
       },
     ],
@@ -45,7 +47,7 @@ export const metadata: Metadata = {
     title: "Kabul Plaza — A Place for Better Living",
     description:
       "Explore Kabul Plaza projects and construction services in Kabul.",
-    images: ["/brand/kabul-plaza-logo-web.png"],
+    images: ["/brand/kabul-plaza-social.png"],
   },
   robots: { index: true, follow: true },
   alternates: { canonical: "https://kabulplaza.com" },
@@ -67,8 +69,8 @@ const jsonLd = {
   name: "Kabul Plaza Construction & Development",
   alternateName: "کابل پلازا",
   url: "https://kabulplaza.com",
-  logo: "https://kabulplaza.com/brand/kabul-plaza-logo.png",
-  image: "https://kabulplaza.com/brand/kabul-plaza-logo-web.png",
+  logo: "https://kabulplaza.com/brand/kabul-plaza-v2-logo.png",
+  image: "https://kabulplaza.com/brand/kabul-plaza-v2-logo-web.png",
   slogan: "A PLACE FOR BETTER LIVING",
   areaServed: "Kabul, Afghanistan",
 };
@@ -97,6 +99,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           enabledLocales={publicSettings.localization.enabledLocales}
           preferInitial={!!projectLocale}
         >
+          <Suspense fallback={null}><BrandIntro /></Suspense>
           {children}
         </LanguageProvider>
       </body>

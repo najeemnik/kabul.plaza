@@ -355,9 +355,6 @@ html[dir="rtl"] .kp-progress {
   visibility: hidden;
   pointer-events: none;
 }
-.kp-intro-seen [data-brand-intro] {
-  display: none !important;
-}
 .kp-brand-intro__halo {
   position: absolute;
   inset: 0;
@@ -413,7 +410,7 @@ html[dir="rtl"] .kp-progress {
   border-width: 0 1px 1px 0;
 }
 .kp-brand-intro__mark {
-  width: min(72vw, 21rem);
+  width: min(82vw, 34rem);
   filter: drop-shadow(0 20px 36px rgba(35, 51, 66, 0.12));
   animation: kp-intro-reveal 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -425,11 +422,8 @@ html[dir="rtl"] .kp-progress {
   background: linear-gradient(90deg, transparent, #2e5a50, #b88a3b, #2e5a50, transparent);
   animation: kp-intro-line 1.1s 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.kp-brand-intro__tagline {
-  animation: kp-intro-copy 0.8s 0.72s ease-out both;
-}
 .kp-brand-intro__skip {
-  animation: kp-intro-copy 0.7s 1s ease-out both;
+  animation: kp-intro-copy 0.45s ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {

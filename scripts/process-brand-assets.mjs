@@ -1,167 +1,65 @@
 #!/usr/bin/env node
-/**
- * Kabul Plaza brand asset pipeline.
- *
- * Source files are the client-supplied uploads in google_drive/. The source
- * PNGs already contain an alpha channel, but also contain low-alpha matte
- * noise. This script removes the white/near-white matte, crops transparent
- * margins, upscales with a high-quality kernel, sharpens conservatively, and
- * emits web-optimized PNG/WebP derivatives. Original uploads are never edited.
- */
+/** Create optimized derivatives of the client-supplied logo; keep the source unchanged. */
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
 const root = process.cwd();
-const outDir = path.join(root, "public", "brand");
-const FULL_SOURCE = path.join(root, "google_drive", "logo.png");
-const MARK_SOURCE = path.join(root, "google_drive", "Transparent logo for eng sir.PNG");
-
-async function loadClean(source, alphaFloor) {
-  const input = sharp(source, { limitInputPixels: 80_000_000 }).ensureAlpha();
-  const { data, info } = await input.raw().toBuffer({ resolveWithObject: true });
-  const pixels = Buffer.from(data);
-
-  for (let index = 0; index < pixels.length; index += 4) {
-    const r = pixels[index];
-    const g = pixels[index + 1];
-    const b = pixels[index + 2];
-    const a = pixels[index + 3];
-    const min = Math.min(r, g, b);
-    const max = Math.max(r, g, b);
-
-    // Remove a white or near-white matte, including light gray JPEG-like haze.
-    // Fully opaque white artwork inside the mark is preserved.
-    const nearWhiteMatte =
-      min >= 225 && max - min <= 24 && a < 250;
-    if (a <= alphaFloor || nearWhiteMatte) {
-      pixels[index] = 0;
-      pixels[index + 1] = 0;
-      pixels[index + 2] = 0;
-      pixels[index + 3] = 0;
-      continue;
-    }
-
-    // Transparent RGB is zeroed above; visible pixels retain their original
-    // straight-alpha color so antialiased edges composite cleanly.
+const source = path.join(root, "assets/brand/kabul-plaza-original.jpg");
+const output = path.join(root, "public/brand");
+await mkdir(output, { recursive: true });
+const input = await readFile(source);
+const { data, info } = await sharp(input, { limitInputPixels: 30_000_000 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+const pixels = Buffer.from(data);
+// The supplied artwork has a white background. Preserve the gold and black
+// artwork, feather near-white antialiasing, and make the white matte clear.
+let minX = info.width, minY = info.height, maxX = -1, maxY = -1;
+let markMinX = info.width, markMinY = info.height, markMaxX = -1, markMaxY = -1;
+for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
+  const i = (y * info.width + x) * 4;
+  const min = Math.min(pixels[i], pixels[i + 1], pixels[i + 2]);
+  if (min >= 250) { pixels[i] = 0; pixels[i + 1] = 0; pixels[i + 2] = 0; pixels[i + 3] = 0; continue; }
+  if (min > 225) pixels[i + 3] = Math.round((250 - min) / 25 * 255);
+  if (min < 230) {
+    minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+    // On the supplied horizontal lockup the building is on the left; this
+    // boundary intentionally excludes the wordmark. Fail rather than guess if
+    // the source layout is ever changed.
+    if (x < info.width * 0.44) { markMinX = Math.min(markMinX, x); markMinY = Math.min(markMinY, y); markMaxX = Math.max(markMaxX, x); markMaxY = Math.max(markMaxY, y); }
   }
-
-  const cleaned = sharp(pixels, {
-    raw: { width: info.width, height: info.height, channels: 4 },
-  });
-
-  // Determine a tight crop from meaningful alpha rather than matte noise.
-  const alpha = await cleaned.clone().ensureAlpha().extractChannel(3).raw().toBuffer();
-  let minX = info.width;
-  let minY = info.height;
-  let maxX = -1;
-  let maxY = -1;
-  for (let y = 0; y < info.height; y += 1) {
-    for (let x = 0; x < info.width; x += 1) {
-      if (alpha[y * info.width + x] > 16) {
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-  if (maxX < minX || maxY < minY) throw new Error(`No visible logo pixels in ${source}`);
-
-  const crop = {
-    left: minX,
-    top: minY,
-    width: maxX - minX + 1,
-    height: maxY - minY + 1,
-  };
-  return { cleaned: cleaned.extract(crop), crop, sourceSize: { width: info.width, height: info.height } };
 }
-
-async function makeAsset(source, alphaFloor, targetWidth, basename, formats) {
-  const { cleaned, crop, sourceSize } = await loadClean(source, alphaFloor);
-  const resized = cleaned
-    .resize({ width: targetWidth, kernel: sharp.kernel.lanczos3, fastShrinkOnLoad: false })
-    .sharpen({ sigma: 0.75, m1: 0.55, m2: 0.3 });
-
-  const outputs = {};
-  for (const format of formats) {
-    const filename = `${basename}.${format}`;
-    const destination = path.join(outDir, filename);
-    if (format === "webp") {
-      await resized.clone().webp({ quality: 94, alphaQuality: 100, effort: 6 }).toFile(destination);
-    } else {
-      await resized.clone().png({ compressionLevel: 9, adaptiveFiltering: true, palette: false }).toFile(destination);
-    }
-    const metadata = await sharp(destination).metadata();
-    outputs[format] = { file: `/brand/${filename}`, width: metadata.width, height: metadata.height };
+if (info.width !== 4500 || info.height !== 4500 || maxX < minX || markMaxX < markMinX) throw new Error("Unexpected source logo dimensions or layout");
+const crop = (x1, y1, x2, y2) => ({ left: x1, top: y1, width: x2 - x1 + 1, height: y2 - y1 + 1 });
+const fullCrop = crop(minX, minY, maxX, maxY);
+const markCrop = crop(markMinX, markMinY, markMaxX, markMaxY);
+const image = bounds => sharp(pixels, { raw: { width: info.width, height: info.height, channels: 4 } }).extract(bounds);
+const derivatives = {};
+for (const [name, bounds, width] of [
+  ["kabul-plaza-logo", fullCrop, 2200], ["kabul-plaza-logo-web", fullCrop, 1100],
+  ["kabul-plaza-mark", markCrop, 1200], ["kabul-plaza-mark-512", markCrop, 512], ["kabul-plaza-mark-192", markCrop, 192],
+]) {
+  const resized = image(bounds).resize({ width, kernel: sharp.kernel.lanczos3 });
+  for (const format of ["png", "webp"]) {
+    const filename = `${name}.${format}`;
+    const outputBuffer = format === "png" ? await resized.clone().png({ compressionLevel: 9 }).toBuffer() : await resized.clone().webp({ quality: 95, alphaQuality: 100, effort: 6 }).toBuffer();
+    await writeFile(path.join(output, filename), outputBuffer);
+    const metadata = await sharp(outputBuffer).metadata();
+    derivatives[filename] = { width: metadata.width, height: metadata.height };
   }
-
-  const sourceBytes = await readFile(source);
-  return {
-    source: path.relative(root, source),
-    sourceSha256: createHash("sha256").update(sourceBytes).digest("hex"),
-    sourceSize,
-    crop,
-    outputs,
-  };
 }
-
-await mkdir(outDir, { recursive: true });
-
-const full = await makeAsset(FULL_SOURCE, 3, 2200, "kabul-plaza-logo", ["png", "webp"]);
-const fullWeb = await makeAsset(FULL_SOURCE, 3, 1100, "kabul-plaza-logo-web", ["png", "webp"]);
-const mark = await makeAsset(MARK_SOURCE, 12, 1200, "kabul-plaza-mark", ["png", "webp"]);
-const mark512 = await makeAsset(MARK_SOURCE, 12, 512, "kabul-plaza-mark-512", ["png", "webp"]);
-const mark192 = await makeAsset(MARK_SOURCE, 12, 192, "kabul-plaza-mark-192", ["png", "webp"]);
-
-// Apple touch icons cannot use transparency reliably; give the mark the same
-// alabaster canvas as the public site rather than a white rectangle.
-const appleSource = path.join(outDir, "kabul-plaza-mark-512.png");
-await sharp(appleSource)
-  .resize({ width: 144, height: 144, fit: "contain", background: "#faf9f6" })
-  .flatten({ background: "#faf9f6" })
-  .extend({ top: 18, bottom: 18, left: 18, right: 18, background: "#faf9f6" })
-  .png({ compressionLevel: 9 })
-  .toFile(path.join(root, "app", "apple-icon.png"));
-
-await sharp(path.join(outDir, "kabul-plaza-mark-512.png"))
-  .resize({ width: 48, height: 48, fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
-  .png({ compressionLevel: 9 })
-  .toFile(path.join(root, "app", "icon.png"));
-
-const alphaStats = async (file) => {
-  const { data, info } = await sharp(file)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  let transparent = 0;
-  for (let index = 3; index < data.length; index += 4) {
-    if (data[index] === 0) transparent += 1;
-  }
-  return {
-    width: info.width,
-    height: info.height,
-    fullyTransparentPercent:
-      Math.round((transparent / (info.width * info.height)) * 1000) / 10,
-  };
-};
-
-const manifest = {
-  generatedAt: new Date().toISOString(),
-  note: "Original uploads are untouched. White and near-white matte pixels were removed. Every derivative has a transparent background except apple-icon.png.",
-  verification: {
-    mark512: await alphaStats(path.join(outDir, "kabul-plaza-mark-512.png")),
-    fullWeb: await alphaStats(path.join(outDir, "kabul-plaza-logo-web.png")),
-  },
-  full,
-  fullWeb,
-  mark,
-  mark512,
-  mark192,
-};
-await writeFile(
-  path.join(outDir, "logo-manifest.json"),
-  `${JSON.stringify(manifest, null, 2)}\n`,
-);
-console.log(JSON.stringify(manifest, null, 2));
+const mark = path.join(output, "kabul-plaza-mark-512.png");
+await sharp(mark).resize({ width: 144, height: 144, fit: "contain", background: "#faf9f6" }).flatten({ background: "#faf9f6" }).extend({ top: 18, bottom: 18, left: 18, right: 18, background: "#faf9f6" }).png().toFile(path.join(root, "app/apple-icon.png"));
+await sharp(mark).resize({ width: 48, height: 48, fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toFile(path.join(root, "app/icon.png"));
+const socialLogo = await image(fullCrop).resize({ width: 1000, height: 480, fit: "inside" }).png().toBuffer();
+await sharp({ create: { width: 1200, height: 630, channels: 4, background: "#ffffff" } }).composite([{ input: socialLogo, gravity: "centre" }]).png().toFile(path.join(output, "kabul-plaza-social.png"));
+// Versioned public URLs prevent Next's image cache and browsers from serving
+// a previously deployed logo under a reused filename.
+for (const [original, versioned] of [
+  ["kabul-plaza-logo-web.webp", "kabul-plaza-v2-logo-web.webp"],
+  ["kabul-plaza-mark-512.webp", "kabul-plaza-v2-mark-512.webp"],
+  ["kabul-plaza-logo.png", "kabul-plaza-v2-logo.png"],
+  ["kabul-plaza-logo-web.png", "kabul-plaza-v2-logo-web.png"],
+]) await copyFile(path.join(output, original), path.join(output, versioned));
+await writeFile(path.join(output, "logo-manifest.json"), JSON.stringify({ source: "assets/brand/kabul-plaza-original.jpg", sourceSha256: createHash("sha256").update(input).digest("hex"), sourceSize: { width: info.width, height: info.height }, note: "Client-supplied logo; white background made transparent for web derivatives. Social and Apple icons have a light background.", fullCrop, markCrop, derivatives }, null, 2) + "\n");
+console.log("Brand assets created from client-supplied logo.");

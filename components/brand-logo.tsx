@@ -18,7 +18,7 @@ export function BrandMark({
       aria-hidden
     >
       <Image
-        src="/brand/kabul-plaza-mark-512.webp"
+        src="/brand/kabul-plaza-v2-mark-512.webp"
         alt=""
         fill
         priority={priority}
@@ -42,10 +42,10 @@ export function BrandFull({
   return (
     <span className={cn("relative inline-block", className)}>
       <Image
-        src="/brand/kabul-plaza-logo-web.webp"
+        src="/brand/kabul-plaza-v2-logo-web.webp"
         alt="Kabul Plaza"
         width={1100}
-        height={926}
+        height={453}
         priority={priority}
         sizes={sizes}
         className="h-auto w-full object-contain"

@@ -138,7 +138,7 @@ try {
   await page.getByText('Confirmed', { exact: false }).last().waitFor();
   console.log('✓ Visit policy, mobile form, private tracking and staff confirmation in three languages');
 
-  await page.evaluate(() => { sessionStorage.setItem('kp-brand-intro-v1', 'seen'); localStorage.setItem('kp-lang', 'en'); });
+  await page.evaluate(() => { sessionStorage.setItem('kp-brand-intro-v2', 'seen'); localStorage.setItem('kp-lang', 'en'); });
   await page.goto(base);
   const selector = page.locator('#residence-selector');
   await selector.getByText('No units have been recorded for this project yet.', { exact: false }).waitFor();
@@ -265,8 +265,11 @@ try {
   await page.locator('#hero h1').getByText('Managed first slide').waitFor();
   await page.getByRole('button', { name: 'Next slide' }).click();
   await page.locator('#hero h1').getByText('Managed second slide').waitFor();
+  assert.equal(await page.locator('#hero').getByText('Concept illustration · not an actual project').count(), 1, 'generic fallback is clearly labeled');
+  assert.ok((await page.locator('#hero img').getAttribute('src')).includes('architectural-hero-concept'));
   await page.getByRole('button', { name: 'Previous slide' }).click();
   await page.locator('#hero h1').getByText('Managed first slide').waitFor();
+  assert.equal(await page.locator('#hero').getByText('Concept illustration · not an actual project').count(), 0, 'managed media is not labeled as the generic fallback');
   await page.locator('#hero video').waitFor({ state: 'detached', timeout: 10000 });
   assert.equal(await page.locator('#hero img').count(), 1, 'video error keeps image fallback');
   await page.getByRole('button', { name: 'Pause slideshow' }).click();
@@ -293,6 +296,19 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.getByRole('dialog').count(), 0);
   assert.ok(publicProjects.projects.filter(project => project.id !== 'KP-101').every(project => project.image === '/images/project-placeholder.svg'), 'seed renders are not public project photos');
+  const conceptLabels = { fa: 'تصویر نمونه با هوش مصنوعی؛ پروژه واقعی نیست', en: 'AI concept image · not the actual project', ps: 'د مصنوعي ځیرکتیا بېلګه؛ اصلي پروژه نه ده' };
+  const sampleCodes = new Set(['KP-101', 'KP-204', 'KP-309', 'KP-415']);
+  for (const [i, project] of publicProjects.projects.slice(0, 4).entries()) {
+    const card = cards.nth(i);
+    const shouldUseConcept = sampleCodes.has(project.id) && project.image === '/images/project-placeholder.svg';
+    if (shouldUseConcept) {
+      assert.ok((await card.locator('img').getAttribute('src')).includes(`${project.id.toLowerCase()}-concept.jpg`));
+      assert.equal(await card.getByText(conceptLabels.en).count(), 1);
+    } else if (project.image !== '/images/project-placeholder.svg') {
+      assert.ok((await card.locator('img').getAttribute('src')).includes(project.image), 'approved image takes precedence');
+      assert.equal(await card.getByText(conceptLabels.en).count(), 0);
+    }
+  }
   for (const width of [320, 768, 1440]) for (const [language, direction] of [['fa', 'rtl'], ['en', 'ltr'], ['ps', 'rtl']]) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(language => localStorage.setItem('kp-lang', language), language);
@@ -300,6 +316,16 @@ try {
     await page.waitForFunction(([language, direction]) => document.documentElement.lang === language && document.documentElement.dir === direction, [language, direction]);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `home overflow ${language} ${width}`);
     assert.ok(await page.locator('#featured-projects h2').isVisible());
+    for (const project of publicProjects.projects.filter(project => sampleCodes.has(project.id) && project.image === '/images/project-placeholder.svg')) {
+      for (const section of ['#featured-projects', '#communities']) {
+        const card = page.locator(`${section} article`).filter({ hasText: project.name[language] });
+        assert.equal(await card.getByText(conceptLabels[language]).count(), 1, `${section} ${language} concept label`);
+        const image = card.locator('img').first();
+        await image.scrollIntoViewIfNeeded();
+        await image.evaluate(el => el.decode());
+        assert.ok((await image.getAttribute('src')).includes(`${project.id.toLowerCase()}-concept.jpg`));
+      }
+    }
   }
   const detailFixtures = await page.evaluate(async ({ projectId, imageId }) => {
     const { csrfToken } = await (await fetch('/api/admin/auth/session', { method: 'POST' })).json();
@@ -314,6 +340,7 @@ try {
     await post(`/api/admin/projects/${second.id}`, { ...second, latitude: 34.57, longitude: 69.22, locationVerified: true, confirmLocationChange: true, status: 'presale', district: { fa: 'منطقه دوم', en: 'Second District', ps: 'دویمه سیمه' } }, 'PATCH');
     const building = await post('/api/admin/inventory-structure', { type: 'building', projectId, name: 'Browser Tower' });
     const floor = await post('/api/admin/inventory-structure', { type: 'floor', buildingId: building.id, number: 2 });
+    await post('/api/admin/inventory-structure', { type: 'floor', buildingId: building.id, number: 3 });
     const available = await post('/api/admin/units', { projectId, code: 'PROJECT-PAGE-1', buildingId: building.id, floorId: floor.id, floor: 2, areaSqm: 100, bedrooms: 2, pricePerSqm: 1250, status: 'available' });
     await post('/api/admin/unit-media', { action: 'add', unitId: available.id, mediaId: imageId, kind: 'plan' });
     const reserved = await post('/api/admin/units', { projectId, code: 'PROJECT-PAGE-2', buildingId: building.id, floorId: floor.id, floor: 2, areaSqm: 80, status: 'available' });
@@ -323,6 +350,20 @@ try {
   }, { projectId: adminData.projectId, imageId });
   await page.evaluate(() => localStorage.setItem('kp-lang', 'en'));
   await page.goto(base);
+  const explorer = page.locator('#residence-selector');
+  await explorer.getByRole('heading', { name: 'Browser Tower' }).waitFor();
+  await explorer.getByRole('button', { name: /Floor 2.*2 recorded units/ }).click();
+  assert.equal(await explorer.getByRole('combobox', { name: 'Building', exact: true }).inputValue(), String(detailFixtures.building));
+  assert.equal(await explorer.getByRole('combobox', { name: 'Floor', exact: true }).inputValue(), String(detailFixtures.floor));
+  assert.equal(await explorer.getByRole('button', { name: /PROJECT-PAGE-1/ }).count(), 1);
+  assert.equal(await explorer.getByRole('button', { name: /PROJECT-PAGE-2/ }).count(), 1);
+  await explorer.getByRole('button', { name: 'Available 1', exact: true }).click();
+  assert.equal(await explorer.getByRole('button', { name: /PROJECT-PAGE-2/ }).count(), 0);
+  await explorer.getByRole('button', { name: /Floor 3.*No units recorded/ }).click();
+  assert.equal(await explorer.getByRole('button', { name: /PROJECT-PAGE-1/ }).count(), 0, 'an empty recorded floor must not invent apartments');
+  await explorer.getByRole('button', { name: 'Refresh inventory' }).click();
+  await explorer.getByRole('button', { name: /Floor 3.*No units recorded/ }).waitFor();
+  console.log('✓ Home inventory: recorded building and floor explorer, status filters, empty floor and refresh');
   await page.locator('#communities').scrollIntoViewIfNeeded();
   const mapPanel = page.locator('#communities').getByRole('region', { name: 'Kabul project map' });
   await mapPanel.locator('.leaflet-marker-icon').first().waitFor();
@@ -432,6 +473,17 @@ try {
     await page.goto(`${base}/projects/${project.slug}?lang=en`);
     assert.equal(await page.locator('main:visible h1').innerText(), project.name.en);
     assert.ok((await page.locator('link[rel="canonical"]').getAttribute('href')).includes(`/projects/${project.slug}?lang=en`));
+    const hero = page.locator('main:visible section').first();
+    if (sampleCodes.has(project.id) && project.image === '/images/project-placeholder.svg') {
+      assert.equal(await hero.getByText(conceptLabels.en).count(), 1);
+      const image = hero.locator('img');
+      assert.ok((await image.getAttribute('src')).includes(`${project.id.toLowerCase()}-concept.jpg`));
+      await image.evaluate(el => el.decode());
+      assert.equal(await page.locator('main:visible section').nth(2).locator('img[src*="-concept.jpg"]').count(), 0, 'concepts are not presented as gallery evidence');
+    } else if (project.image !== '/images/project-placeholder.svg') {
+      assert.ok((await hero.locator('img').getAttribute('src')).includes(project.image));
+      assert.equal(await hero.getByText(conceptLabels.en).count(), 0);
+    }
   }
   for (const width of [320, 768, 1440]) for (const [language, direction] of [['fa', 'rtl'], ['en', 'ltr'], ['ps', 'rtl']]) {
     await page.setViewportSize({ width, height: 900 });
@@ -441,6 +493,13 @@ try {
     assert.ok((await page.title()).includes(publicProjects.projects[0].name[language]));
     assert.ok((await page.locator('link[rel="canonical"]').getAttribute('href')).includes(`?lang=${language}`));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `project overflow ${language} ${width}`);
+    const placeholderProject = publicProjects.projects.find(project => sampleCodes.has(project.id) && project.image === '/images/project-placeholder.svg');
+    if (placeholderProject) {
+      await page.goto(`${base}/projects/${placeholderProject.slug}?lang=${language}`);
+      const hero = page.locator('main:visible section').first();
+      assert.equal(await hero.getByText(conceptLabels[language]).count(), 1);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `concept detail overflow ${language} ${width}`);
+    }
   }
   await page.goto(`${base}/projects/${publicProjects.projects[0].id}?lang=en`);
   await page.waitForURL(`**/projects/${publicProjects.projects[0].slug}?lang=en`);
@@ -640,6 +699,61 @@ try {
     }
     console.log(`✓ ${width}px ${language}: 12 admin and 5 public routes`);
   }
+  const noticeContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await noticeContext.addInitScript(() => {
+    sessionStorage.setItem('kp-brand-intro-v2', 'seen'); localStorage.setItem('kp-lang', 'en');
+    const original = window.setTimeout.bind(window);
+    window.setTimeout = (fn, ms, ...args) => original(fn, ms === 12000 ? 1200 : ms === 45000 ? 3000 : ms, ...args);
+  });
+  const noticePage = await noticeContext.newPage();
+  await noticePage.goto(base); await noticePage.locator('#communities input[type=search]').focus();
+  await delay(1600);
+  assert.equal(await noticePage.getByRole('complementary', { name: 'Explore Kabul Plaza' }).count(), 0, 'suggestion must not interrupt typing');
+  await noticePage.locator('#communities input[type=search]').blur();
+  const notice = noticePage.getByRole('complementary', { name: 'Explore Kabul Plaza' });
+  await notice.waitFor({ timeout: 5000 });
+  const suggestionHref = await notice.getByRole('link', { name: 'View project' }).getAttribute('href');
+  assert.ok(publicProjects.projects.some(project => suggestionHref === `/projects/${project.slug}?lang=en`), 'suggestion points to a published project');
+  await notice.getByRole('button', { name: 'Dismiss project suggestions' }).click();
+  await noticePage.reload(); await delay(4500);
+  assert.equal(await noticePage.getByRole('complementary', { name: 'Explore Kabul Plaza' }).count(), 0, 'dismissal persists for the browser session');
+  await noticeContext.close();
+  console.log('✓ Project suggestion: published data, no interruption while typing, dismissal');
+  const brandContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
+  const brandPage = await brandContext.newPage();
+  await brandPage.goto(`${base}/admin/login`);
+  assert.equal(await brandPage.locator('[data-brand-intro]').count(), 0, 'admin login must not be covered by public intro');
+  await brandPage.goto(`${base}/about`);
+  const intro = brandPage.locator('[data-brand-intro]');
+  await intro.waitFor();
+  assert.ok(await intro.getByRole('img', { name: 'Kabul Plaza' }).count());
+  await brandPage.waitForFunction(() => document.body.style.overflow === 'hidden');
+  await brandPage.keyboard.press('Escape');
+  await intro.waitFor({ state: 'detached' });
+  assert.notEqual(await brandPage.evaluate(() => document.body.style.overflow), 'hidden', 'Escape must restore scrolling immediately');
+  await brandPage.reload(); await delay(400);
+  assert.equal(await intro.count(), 0, 'intro should run only once per session');
+  await brandPage.goto(base);
+  assert.equal(await brandPage.locator('[data-site-topbar] img').count(), 0, 'top bar must not display the old logo');
+  const headerLogo = brandPage.locator('header img[alt="Kabul Plaza"]').first();
+  assert.ok(await headerLogo.count());
+  await brandPage.waitForFunction(() => { const img = document.querySelector('header img[alt="Kabul Plaza"]'); return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0; });
+  assert.match(decodeURIComponent(await headerLogo.getAttribute('src')), /kabul-plaza-v2-logo-web\.webp/, 'new logo must use its own cache key');
+  await brandPage.goto(`${base}/visit?lang=en`);
+  assert.ok(await brandPage.locator('header img[alt="Kabul Plaza"]').first().count());
+  await brandContext.close();
+  const autoContext = await browser.newContext({ viewport: { width: 320, height: 800 }, reducedMotion: 'no-preference' });
+  const autoPage = await autoContext.newPage(); await autoPage.goto(base);
+  await autoPage.locator('[data-brand-intro]').waitFor();
+  await autoPage.locator('[data-brand-intro]').waitFor({ state: 'detached', timeout: 5000 });
+  assert.notEqual(await autoPage.evaluate(() => document.body.style.overflow), 'hidden', 'automatic exit restores scrolling');
+  assert.ok(await autoPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
+  await autoContext.close();
+  const reducedContext = await browser.newContext({ reducedMotion: 'reduce' });
+  const reducedPage = await reducedContext.newPage(); await reducedPage.goto(base); await delay(500);
+  assert.equal(await reducedPage.locator('[data-brand-intro]').count(), 0, 'reduced motion does not block entry');
+  await reducedContext.close();
+  console.log('✓ Supplied logo and entrance: public pages, admin exclusion, skip, session, auto exit and reduced motion');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${base}/admin/dashboard`);
   await page.locator('main h1').waitFor();

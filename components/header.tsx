@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { CompareLink } from "./compare-control";
+import { BrandFull } from "./brand-logo";
 import { visitCopy } from "@/lib/visits/copy";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -128,14 +129,13 @@ export function Header() {
       <a href="#main" className="skip-link">
         {t("common.skipToContent")}
       </a>
-      <div className="bg-topbar text-[11px] text-ink-secondary md:text-xs">
+      <div data-site-topbar className="bg-[#f0f1eb] text-[11px] text-ink-secondary md:text-xs">
         <div className="kp-container flex h-10 items-center justify-between gap-4">
           <p className="hidden min-w-0 items-center gap-2 truncate lg:flex">
             <Building2 className="h-3.5 w-3.5 shrink-0 text-sage-brand" aria-hidden />
             <span className="truncate">{address}</span>
           </p>
           <div className="flex items-center gap-2 lg:hidden">
-            <Monogram className="h-7 w-7 rounded-lg" />
             <span className="font-semibold text-slate-brand">
               {lang === "en" ? "Kabul Plaza" : "کابل پلازا"}
             </span>
@@ -175,7 +175,7 @@ export function Header() {
         </div>
       </div>
 
-      <header className="kp-glass sticky top-0 z-50 border-b border-divider">
+      <header className="sticky top-0 z-50 border-b border-[#d8ddd4] bg-[#faf9f4]/95 backdrop-blur-md">
         <div className="kp-container" ref={navRef}>
           <div className="flex h-[76px] items-center justify-between gap-4">
             <button
@@ -183,15 +183,7 @@ export function Header() {
               onClick={() => go("hero")}
               className="flex min-w-0 items-center gap-3 text-start"
             >
-              <Monogram />
-              <span className="min-w-0">
-                <span className="block truncate font-display text-lg leading-tight text-slate-brand">
-                  {lang === "en" ? "Kabul Plaza" : "کابل پلازا"}
-                </span>
-                <span className="block truncate text-[9px] font-semibold tracking-[0.22em] text-ink-muted">
-                  {t("footer.slogan")}
-                </span>
-              </span>
+              <BrandFull className="w-[140px] sm:w-[170px]" priority sizes="170px" />
             </button>
 
             <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">

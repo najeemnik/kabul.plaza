@@ -10,6 +10,7 @@ import { FloatingWhatsApp, Footer } from "@/components/footer";
 import { Gallery } from "@/components/gallery";
 import { Header } from "@/components/header";
 import { Hero } from "@/components/hero";
+import { ProjectNotice } from "@/components/project-notice";
 import { LandEngine } from "@/components/land-engine";
 import { Resources } from "@/components/resources";
 
@@ -40,6 +41,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           </main>
           <Footer />
           <FloatingWhatsApp />
+          <ProjectNotice />
         </SiteContentProvider>
       </UIProvider>
     </>

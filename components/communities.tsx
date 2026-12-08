@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { homeCopy } from "@/lib/home-copy";
+import { conceptProjectImage } from "@/lib/concept-project-images";
 import { mapCopy } from "@/lib/map-copy";
 import { statusLabel } from "@/lib/project-status";
 import { ProjectMap } from "./project-map";
@@ -24,7 +25,7 @@ import { Pill, Reveal, SectionHeading, StatusBadge, buttonClasses, cn } from "./
 type Filter = "all" | ProjectStatus;
 
 function MiniSlideshow({ project }: { project: Project }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -43,8 +44,9 @@ function MiniSlideshow({ project }: { project: Project }) {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {project.gallery.map((src, imageIndex) => (
-        <div
+      {project.gallery.map((src, imageIndex) => {
+        const concept = src === "/images/project-placeholder.svg" ? conceptProjectImage(project.serial) : null;
+        return <div
           key={src}
           className={cn(
             "absolute inset-0 transition-opacity duration-700",
@@ -53,14 +55,15 @@ function MiniSlideshow({ project }: { project: Project }) {
           aria-hidden={imageIndex !== index}
         >
           <Image
-            src={src}
-            alt={`${project.name.en} — ${imageIndex + 1}`}
+            src={concept || src}
+            alt={concept ? homeCopy[lang].projectConcept : `${project.name[lang]} — ${imageIndex + 1}`}
             fill
             sizes="(max-width: 768px) 100vw, 50vw"
             className="object-cover"
           />
-        </div>
-      ))}
+          {concept ? <span className="absolute bottom-3 start-3 z-10 max-w-[80%] bg-[#172b25]/95 px-2.5 py-2 text-[11px] font-bold leading-4 text-white">{homeCopy[lang].projectConcept}</span> : null}
+        </div>;
+      })}
       <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3.5">
         <span className="nums-latin rounded-full border border-white/60 bg-white/90 px-2.5 py-1 text-[10px] font-bold text-slate-brand backdrop-blur">
           {project.serial}
@@ -71,9 +74,9 @@ function MiniSlideshow({ project }: { project: Project }) {
           className="border border-white/50 shadow-sm"
         />
       </div>
-      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-slate-brand/55 to-transparent p-3.5 pt-8">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-slate-brand/55 to-transparent p-3.5 pt-8">
 <span />
-        <div className="flex items-center gap-1.5">
+        <div className="pointer-events-auto flex items-center gap-1.5">
           {project.gallery.map((src, dotIndex) => (
             <button
               key={src}

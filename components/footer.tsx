@@ -9,7 +9,7 @@ import {
   useSiteContact,
   whatsappHref,
 } from "@/lib/site-content";
-import { Monogram } from "./ui";
+import { BrandFull } from "./brand-logo";
 
 export function Footer() {
   const { t, lang } = useI18n();
@@ -36,17 +36,7 @@ export function Footer() {
       <div className="kp-container py-14 md:py-16">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <div className="flex items-center gap-3">
-              <Monogram />
-              <div>
-                <p className="font-display text-lg text-slate-brand">
-                  {lang === "en" ? "Kabul Plaza" : "کابل پلازا"}
-                </p>
-                <p className="text-[9px] font-semibold tracking-[0.22em] text-ink-secondary">
-                  {t("footer.slogan")}
-                </p>
-              </div>
-            </div>
+            <BrandFull className="w-[190px] max-w-full" sizes="190px" />
             <p className="mt-5 max-w-md text-xs leading-7 text-ink-secondary">
               {contact.companyBody || (lang === "en" ? "Kabul Plaza Construction & Development — projects and services in Kabul." : lang === "fa" ? "شرکت ساختمانی و انکشافی کابل پلازا؛ پروژه‌ها و خدمات در کابل." : "کابل پلازا ساختماني او پراختیايي شرکت؛ پروژې او خدمتونه په کابل کې.")}
             </p>

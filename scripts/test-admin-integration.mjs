@@ -1258,7 +1258,7 @@ async function main() {
     assert.equal(home.status, 200);
     const html = await home.text();
     assert.match(html, /<html lang="fa" dir="rtl"/);
-    assert.ok(html.includes("kabul-plaza-mark-512.webp"));
+    assert.ok(html.includes("kabul-plaza-v2-logo-web.webp"));
 
     const projects = await request("/api/public/projects");
     assert.equal(projects.status, 200);
