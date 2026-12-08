@@ -1,0 +1,2 @@
+ALTER TABLE "visit_scheduler_lock" ADD COLUMN "staff_capacity" integer;--> statement-breakpoint
+ALTER TABLE "visit_scheduler_lock" ADD CONSTRAINT "visit_staff_capacity_check" CHECK ("visit_scheduler_lock"."staff_capacity" is null or "visit_scheduler_lock"."staff_capacity" between 1 and 20);

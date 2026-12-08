@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "district" jsonb DEFAULT '{"fa":"","en":"","ps":""}'::jsonb NOT NULL;

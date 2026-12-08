@@ -1,0 +1,1 @@
+ALTER TABLE "media" ADD COLUMN "approved" boolean DEFAULT false NOT NULL;

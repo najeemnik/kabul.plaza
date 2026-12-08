@@ -1,0 +1,63 @@
+{
+  "source": "assets/brand/kabul-plaza-original.jpg",
+  "sourceSha256": "a6f653072c0fa256038c34c033dbbfe1cfe0644b9223d1af360db7fb35a0b617",
+  "sourceSize": {
+    "width": 4500,
+    "height": 4500
+  },
+  "note": "Client-supplied logo; white background made transparent for web derivatives. Social and Apple icons have a light background.",
+  "fullCrop": {
+    "left": 513,
+    "top": 1535,
+    "width": 3474,
+    "height": 1430
+  },
+  "markCrop": {
+    "left": 513,
+    "top": 1535,
+    "width": 1417,
+    "height": 1430
+  },
+  "derivatives": {
+    "kabul-plaza-logo.png": {
+      "width": 2200,
+      "height": 906
+    },
+    "kabul-plaza-logo.webp": {
+      "width": 2200,
+      "height": 906
+    },
+    "kabul-plaza-logo-web.png": {
+      "width": 1100,
+      "height": 453
+    },
+    "kabul-plaza-logo-web.webp": {
+      "width": 1100,
+      "height": 453
+    },
+    "kabul-plaza-mark.png": {
+      "width": 1200,
+      "height": 1211
+    },
+    "kabul-plaza-mark.webp": {
+      "width": 1200,
+      "height": 1211
+    },
+    "kabul-plaza-mark-512.png": {
+      "width": 512,
+      "height": 517
+    },
+    "kabul-plaza-mark-512.webp": {
+      "width": 512,
+      "height": 517
+    },
+    "kabul-plaza-mark-192.png": {
+      "width": 192,
+      "height": 194
+    },
+    "kabul-plaza-mark-192.webp": {
+      "width": 192,
+      "height": 194
+    }
+  }
+}
