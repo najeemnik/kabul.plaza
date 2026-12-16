@@ -6,6 +6,7 @@ import {
   CircleHelp,
   ContactRound,
   ImageIcon,
+  Images,
   Megaphone,
   Plus,
   Save,
@@ -31,17 +32,28 @@ import {
   Textarea,
 } from "./ui";
 
-const CONTENT_KEYS = ["hero", "company", "services", "contact", "social", "faq"] as const;
+const CONTENT_KEYS = ["hero", "gallery", "company", "services", "contact", "social", "faq"] as const;
 type ContentKey = (typeof CONTENT_KEYS)[number];
 type Locale = AdminLocale;
 
-type Slide = { title: string; subtitle: string; image: string; ctaLabel: string; ctaHref: string };
+type Slide = { title: string; subtitle: string; image: string; imageAlt?: string; ctaLabel: string; ctaHref: string };
 type ContentValue = {
   slides: Slide[];
   title: string;
   body: string;
   highlights: { title: string; value: string }[];
-  items: { title?: string; description?: string; platform?: string; url?: string; question?: string; answer?: string }[];
+  items: {
+    title?: string;
+    description?: string;
+    platform?: string;
+    url?: string;
+    question?: string;
+    answer?: string;
+    image?: string;
+    imageAlt?: string;
+    caption?: string;
+    category?: "exteriors" | "interiors" | "masterplan";
+  }[];
   phone: string;
   whatsapp: string;
   email: string;
@@ -61,6 +73,7 @@ interface ContentRow {
 
 const KEY_ICONS = {
   hero: ImageIcon,
+  gallery: Images,
   company: Building2,
   services: Megaphone,
   contact: ContactRound,
@@ -81,7 +94,7 @@ function defaultValue(key: ContentKey): ContentValue {
     address: "",
     hours: "",
   };
-  if (key === "hero") return { ...base, slides: [{ title: "", subtitle: "", image: "", ctaLabel: "", ctaHref: "" }] };
+  if (key === "hero") return { ...base, slides: [{ title: "", subtitle: "", image: "", imageAlt: "", ctaLabel: "", ctaHref: "" }] };
   return base;
 }
 
@@ -204,6 +217,7 @@ export function ContentClient() {
   const labels: Record<ContentKey, string> = useMemo(
     () => ({
       hero: t("content.hero"),
+      gallery: t("content.gallery"),
       company: t("content.company"),
       services: t("content.services"),
       contact: t("content.contact"),
@@ -293,6 +307,11 @@ export function ContentClient() {
                   <Textarea value={slide.subtitle} maxLength={600} onChange={(event) => patchValue((draft) => { draft.slides[index].subtitle = event.target.value; })} />
                 </Field>
               </div>
+              <div className="md:col-span-2">
+                <Field label={t("content.imageAlt")}>
+                  <Input value={slide.imageAlt ?? ""} maxLength={240} onChange={(event) => patchValue((draft) => { draft.slides[index].imageAlt = event.target.value; })} />
+                </Field>
+              </div>
               <Field label={t("content.ctaLabel")}>
                 <Input value={slide.ctaLabel} maxLength={100} onChange={(event) => patchValue((draft) => { draft.slides[index].ctaLabel = event.target.value; })} />
               </Field>
@@ -302,8 +321,133 @@ export function ContentClient() {
             </div>
           </Card>
         ))}
-        <Button type="button" variant="outline" onClick={() => patchValue((draft) => { draft.slides.push({ title: "", subtitle: "", image: "", ctaLabel: "", ctaHref: "" }); })}>
+        <Button type="button" variant="outline" onClick={() => patchValue((draft) => { draft.slides.push({ title: "", subtitle: "", image: "", imageAlt: "", ctaLabel: "", ctaHref: "" }); })}>
           <Plus className="h-4 w-4" />{t("content.addSlide")}
+        </Button>
+      </div>
+    );
+  } else if (activeKey === "gallery") {
+    editor = (
+      <div className="space-y-4">
+        <p className="text-xs leading-6 text-ink-muted">
+          {t("content.galleryHint")}{" "}
+          <a
+            href="/admin/media"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-sage-brand underline underline-offset-4"
+          >
+            {t("media.title")}
+          </a>
+        </p>
+        {value.items.map((item, index) => (
+          <Card key={index} className="p-4">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="text-sm font-bold text-slate-brand">
+                {t("media.image")} {index + 1}
+              </h3>
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                onClick={() => removeItem(index)}
+                aria-label={t("common.delete")}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label={t("common.image")} required>
+                <div className="space-y-2">
+                  <Input
+                    value={item.image ?? ""}
+                    maxLength={1000}
+                    dir="ltr"
+                    placeholder="/api/media/file/… or /images/…"
+                    onChange={(event) =>
+                      patchValue((draft) => {
+                        draft.items[index].image = event.target.value;
+                      })
+                    }
+                  />
+                  {mediaLibrary.length ? (
+                    <Select
+                      aria-label={t("media.title")}
+                      value=""
+                      onChange={(event) => {
+                        const url = event.target.value;
+                        if (!url) return;
+                        patchValue((draft) => {
+                          draft.items[index].image = url;
+                        });
+                      }}
+                    >
+                      <option value="">{t("media.title")}</option>
+                      {mediaLibrary.map((media) => (
+                        <option key={media.id} value={media.url}>
+                          {media.originalName || media.url}
+                        </option>
+                      ))}
+                    </Select>
+                  ) : null}
+                </div>
+              </Field>
+              <Field label={t("content.category")}>
+                <Select
+                  value={item.category ?? "exteriors"}
+                  onChange={(event) =>
+                    patchValue((draft) => {
+                      draft.items[index].category = event.target.value as
+                        | "exteriors"
+                        | "interiors"
+                        | "masterplan";
+                    })
+                  }
+                >
+                  <option value="exteriors">{t("content.exteriors")}</option>
+                  <option value="interiors">{t("content.interiors")}</option>
+                  <option value="masterplan">{t("content.masterplan")}</option>
+                </Select>
+              </Field>
+              <div className="md:col-span-2">
+                <Field label={t("content.caption")}>
+                  <Textarea
+                    value={item.caption ?? ""}
+                    maxLength={500}
+                    rows={3}
+                    onChange={(event) =>
+                      patchValue((draft) => {
+                        draft.items[index].caption = event.target.value;
+                      })
+                    }
+                  />
+                </Field>
+              </div>
+              <div className="md:col-span-2">
+                <Field label={t("content.imageAlt")}>
+                  <Input
+                    value={item.imageAlt ?? ""}
+                    maxLength={240}
+                    onChange={(event) =>
+                      patchValue((draft) => {
+                        draft.items[index].imageAlt = event.target.value;
+                      })
+                    }
+                  />
+                </Field>
+              </div>
+            </div>
+          </Card>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() =>
+            addItem({ image: "", imageAlt: "", caption: "", category: "exteriors" })
+          }
+        >
+          <Plus className="h-4 w-4" />
+          {t("content.addGalleryImage")}
         </Button>
       </div>
     );

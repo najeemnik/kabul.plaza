@@ -29,7 +29,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   // PDFKit reads its bundled font metric files from disk at runtime.
-  serverExternalPackages: ["pdfkit"],
+  serverExternalPackages: ["@electric-sql/pglite", "pdfkit"],
   turbopack: {
     rules: {
       "*.css": {

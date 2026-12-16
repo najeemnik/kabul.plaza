@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Building2, Coins, Languages, Save, ShieldCheck } from "lucide-react";
+import { Building2, Coins, Images, Languages, Save, ShieldCheck } from "lucide-react";
 import { api, tError } from "@/lib/admin/client";
 import { useAdminI18n } from "@/lib/admin/i18n";
 import { hasPermission } from "@/lib/rbac";
@@ -71,6 +71,11 @@ interface Settings {
     currency: "USD" | "AFN" | "EUR";
     currencyDisplay: "symbol" | "code" | "name";
     usdToAfnRate: number | null;
+  };
+  slideshow: {
+    heroSeconds: number;
+    gallerySeconds: number;
+    projectSeconds: number;
   };
 }
 
@@ -219,6 +224,73 @@ export function SettingsClient() {
             </div>
           </SettingsSection>
         </div>
+      </div>
+
+      <div className="mt-5">
+        <SettingsSection
+          title={t("settings.slideshow")}
+          icon={<Images className="h-5 w-5" />}
+          onSave={() => void save("slideshow")}
+          canSave={canWrite}
+          saving={saving === "slideshow"}
+        >
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label={t("settings.heroInterval")}>
+              <Input
+                type="number"
+                min={2}
+                max={30}
+                step={0.1}
+                dir="ltr"
+                disabled={!canWrite}
+                value={settings.slideshow.heroSeconds}
+                onChange={(event) =>
+                  update("slideshow", {
+                    ...settings.slideshow,
+                    heroSeconds: Number(event.target.value),
+                  })
+                }
+              />
+            </Field>
+            <Field label={t("settings.galleryInterval")}>
+              <Input
+                type="number"
+                min={2}
+                max={30}
+                step={0.1}
+                dir="ltr"
+                disabled={!canWrite}
+                value={settings.slideshow.gallerySeconds}
+                onChange={(event) =>
+                  update("slideshow", {
+                    ...settings.slideshow,
+                    gallerySeconds: Number(event.target.value),
+                  })
+                }
+              />
+            </Field>
+            <Field label={t("settings.projectInterval")}>
+              <Input
+                type="number"
+                min={2}
+                max={30}
+                step={0.1}
+                dir="ltr"
+                disabled={!canWrite}
+                value={settings.slideshow.projectSeconds}
+                onChange={(event) =>
+                  update("slideshow", {
+                    ...settings.slideshow,
+                    projectSeconds: Number(event.target.value),
+                  })
+                }
+              />
+            </Field>
+          </div>
+          <p className="mt-3 text-[11px] leading-5 text-ink-muted">
+            {t("settings.slideshowHint")}
+          </p>
+        </SettingsSection>
       </div>
 
       <div className="mt-5 flex items-start gap-3 rounded-2xl border border-card-border bg-panel p-4 text-xs leading-6 text-ink-muted">

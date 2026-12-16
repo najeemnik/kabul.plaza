@@ -1,46 +1,30 @@
 "use client";
 
 import Image from "next/image";
-import { HardHat, Quote, ShieldCheck, Timer, BadgeCheck } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, BadgeCheck, HardHat, ShieldCheck, Timer } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { useSiteContent } from "@/lib/site-content";
-import { Card, Reveal, SectionHeading } from "./ui";
+import { getCompanyContent } from "@/lib/company-content";
+import { Card, Reveal, SectionHeading, buttonClasses } from "./ui";
 
 const standardIcons = [ShieldCheck, Timer, BadgeCheck];
 
 export function About() {
-  const { t, ta } = useI18n();
-  const { content } = useSiteContent();
-  const translatedStandards = ta<{ title: string; desc: string }[]>("about.standards");
-  const managedServices = (content.services?.items ?? []).filter(
-    (item) => item.title || item.description,
-  );
-  const standards = managedServices.length
-    ? managedServices.map((item) => ({
-        title: item.title,
-        desc: item.description,
-      }))
-    : translatedStandards;
-  const company = content.company;
-  const highlights = (company?.highlights ?? []).filter(
-    (item) => item.title || item.value,
-  );
-  const testimonials = ta<{ quote: string; name: string; role: string }[]>(
-    "about.testimonials",
-  );
-  const aboutTitle = company?.title || t("about.title");
-  const aboutBody = company?.body || t("about.body");
+  const { t, ta, lang, dir } = useI18n();
+  const company = getCompanyContent(lang);
+  const standards = ta<{ title: string; desc: string }[]>("about.standards");
+  const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
 
   return (
-    <section id="about" className="bg-limestone py-20 md:py-28" aria-labelledby="about-title" tabIndex={-1}>
+    <section id="about" className="bg-limestone py-20 md:py-28" aria-labelledby="about-title">
       <div className="kp-container">
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
           <Reveal className="lg:col-span-6">
-            <div className="relative">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-card-border bg-white shadow-[0_30px_80px_-48px_rgba(30,41,59,0.4)]">
+            <div className="relative pb-8 sm:pb-0">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-card-border bg-card shadow-[var(--shadow-soft)]">
                 <Image
                   src="/images/gallery-exterior-2.jpg"
-                  alt={t("about.eyebrow")}
+                  alt={company.home.eyebrow}
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover"
@@ -56,78 +40,44 @@ export function About() {
                   </p>
                 </div>
               </div>
-              <div className="absolute -bottom-6 -end-3 hidden w-44 rounded-3xl border border-card-border bg-white p-5 shadow-[0_20px_50px_-28px_rgba(30,41,59,0.4)] sm:block md:-end-6">
-                <p className="nums-latin text-3xl font-bold text-sage-brand">18+</p>
-                <p className="mt-1 text-[11px] leading-5 text-ink-muted">
-                  {t("about.statYears")}
+              <div className="absolute -bottom-1 end-4 w-48 rounded-3xl border border-card-border bg-card p-5 shadow-[var(--shadow-soft)] sm:end-6 md:-bottom-6 md:-end-6">
+                <p className="nums-latin text-4xl font-semibold tracking-[-0.06em] text-sage-brand">
+                  {company.home.experience}
+                </p>
+                <p className="mt-2 text-[11px] leading-5 text-ink-muted">
+                  {company.home.experienceLabel}
                 </p>
               </div>
             </div>
           </Reveal>
 
           <Reveal className="lg:col-span-6" delay={100}>
-            <SectionHeading eyebrow={t("about.eyebrow")} title={aboutTitle} />
-            <p className="mt-5 text-sm leading-8 text-ink-secondary md:text-base">
-              {aboutBody}
+            <SectionHeading
+              eyebrow={company.home.eyebrow}
+              title={company.home.title}
+              titleId="about-title"
+            />
+            <p className="mt-6 text-sm leading-8 text-ink-secondary md:text-base">
+              {company.home.body}
             </p>
-            <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-divider py-6">
-              {highlights.length ? (
-                highlights.slice(0, 3).map((highlight, highlightIndex) => (
-                  <div key={`${highlight.title}-${highlightIndex}`}>
-                    <dt className="sr-only">{highlight.title}</dt>
-                    <dd className="nums-latin text-2xl font-bold text-slate-brand md:text-3xl">
-                      {highlight.value}
-                    </dd>
-                    <dd className="mt-1 text-[10px] leading-5 text-ink-muted md:text-[11px]">
-                      {highlight.title}
-                    </dd>
-                  </div>
-                ))
-              ) : (
-                <>
-                  <div>
-                    <dt className="sr-only">{t("about.statYears")}</dt>
-                    <dd className="nums-latin text-2xl font-bold text-slate-brand md:text-3xl">
-                      18+
-                    </dd>
-                    <dd className="mt-1 text-[10px] leading-5 text-ink-muted md:text-[11px]">
-                      {t("about.statYears")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="sr-only">{t("about.statFamilies")}</dt>
-                    <dd className="nums-latin text-2xl font-bold text-slate-brand md:text-3xl">
-                      640
-                    </dd>
-                    <dd className="mt-1 text-[10px] leading-5 text-ink-muted md:text-[11px]">
-                      {t("about.statFamilies")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="sr-only">{t("about.statEngineers")}</dt>
-                    <dd className="nums-latin text-2xl font-bold text-slate-brand md:text-3xl">
-                      45
-                    </dd>
-                    <dd className="mt-1 text-[10px] leading-5 text-ink-muted md:text-[11px]">
-                      {t("about.statEngineers")}
-                    </dd>
-                  </div>
-                </>
-              )}
-            </dl>
-            <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-sage-border bg-sage-tint px-4 py-2 text-[11px] font-bold text-sage-dark">
-              <ShieldCheck className="h-4 w-4" aria-hidden />
-              {t("topbar.trust")}
-            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/about" className={buttonClasses("primary", "md")}>
+                {company.home.cta}
+                <Arrow className="h-4 w-4" aria-hidden />
+              </Link>
+              <Link href="/about?section=services" className={buttonClasses("outline", "md")}>
+                {company.home.secondary}
+              </Link>
+            </div>
           </Reveal>
         </div>
 
-        <div id="engineering" className="mt-16 grid gap-5 md:grid-cols-3" tabIndex={-1}>
+        <div id="engineering" className="mt-20 grid gap-5 md:grid-cols-3" tabIndex={-1}>
           {standards.map((standard, index) => {
             const Icon = standardIcons[index] ?? ShieldCheck;
             return (
               <Reveal key={standard.title} delay={index * 80}>
-                <Card className="h-full p-6 md:p-7">
+                <Card className="h-full p-6 transition-transform duration-300 hover:-translate-y-1 md:p-7">
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-sage-tint text-sage-brand">
                     <Icon className="h-5 w-5" aria-hidden />
                   </span>
@@ -143,35 +93,23 @@ export function About() {
           })}
         </div>
 
-        <div id="testimonials" className="mt-20" tabIndex={-1}>
-          <Reveal>
-            <SectionHeading
-              eyebrow={t("about.testimonialsEyebrow")}
-              title={t("about.testimonialsTitle")}
-              align="center"
-            />
-          </Reveal>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {testimonials.map((testimonial, index) => (
-              <Reveal key={testimonial.name} delay={index * 80}>
-                <Card className="flex h-full flex-col p-6 md:p-7">
-                  <Quote className="h-7 w-7 text-sage-border" aria-hidden />
-                  <blockquote className="mt-4 flex-1 text-sm leading-8 text-ink-secondary">
-                    “{testimonial.quote}”
-                  </blockquote>
-                  <footer className="mt-6 border-t border-divider pt-4">
-                    <p className="text-xs font-bold text-slate-brand">
-                      {testimonial.name}
-                    </p>
-                    <p className="mt-1 text-[11px] text-ink-muted">
-                      {testimonial.role}
-                    </p>
-                  </footer>
-                </Card>
-              </Reveal>
-            ))}
+        <Reveal delay={120}>
+          <div className="mt-10 flex flex-col items-start justify-between gap-5 rounded-3xl border border-sage-border bg-sage-tint px-6 py-6 sm:flex-row sm:items-center md:px-8">
+            <div>
+              <p className="text-sm font-bold text-sage-dark">{company.vision.title}</p>
+              <p className="mt-1 max-w-2xl text-xs leading-6 text-ink-secondary">
+                {company.vision.body}
+              </p>
+            </div>
+            <Link
+              href="/about?section=vision"
+              className="inline-flex shrink-0 items-center gap-2 text-xs font-bold text-sage-brand transition-all hover:gap-3"
+            >
+              {t("about.eyebrow")}
+              <Arrow className="h-4 w-4" aria-hidden />
+            </Link>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

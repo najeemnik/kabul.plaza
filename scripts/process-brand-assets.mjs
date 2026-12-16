@@ -2,11 +2,11 @@
 /**
  * Kabul Plaza brand asset pipeline.
  *
- * Source files are the client-supplied uploads in google_drive/. The source
- * PNGs already contain an alpha channel, but also contain low-alpha matte
- * noise. This script removes the white/near-white matte, crops transparent
- * margins, upscales with a high-quality kernel, sharpens conservatively, and
- * emits web-optimized PNG/WebP derivatives. Original uploads are never edited.
+ * The canonical artwork is the client's uploaded gold logo, kept in
+ * assets/brand/ so builds are reproducible without the ignored upload folder.
+ * The source PNG already has a clean alpha channel, so the original gold
+ * colors and transparency are preserved. Derivatives are only cropped,
+ * resized, and lightly sharpened.
  */
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -15,51 +15,32 @@ import sharp from "sharp";
 
 const root = process.cwd();
 const outDir = path.join(root, "public", "brand");
-const FULL_SOURCE = path.join(root, "google_drive", "logo.png");
-const MARK_SOURCE = path.join(root, "google_drive", "Transparent logo for eng sir.PNG");
+const GOLD_SOURCE = path.join(root, "assets", "brand", "kabul-plaza-gold-logo.png");
 
-async function loadClean(source, alphaFloor) {
-  const input = sharp(source, { limitInputPixels: 80_000_000 }).ensureAlpha();
-  const { data, info } = await input.raw().toBuffer({ resolveWithObject: true });
+async function loadGold(source) {
+  const { data, info } = await sharp(source, { limitInputPixels: 80_000_000 })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   const pixels = Buffer.from(data);
 
+  // Transparent RGB carries no visual information; normalize it so resized
+  // edges do not pick up a white or black fringe. Visible pixels are untouched.
   for (let index = 0; index < pixels.length; index += 4) {
-    const r = pixels[index];
-    const g = pixels[index + 1];
-    const b = pixels[index + 2];
-    const a = pixels[index + 3];
-    const min = Math.min(r, g, b);
-    const max = Math.max(r, g, b);
-
-    // Remove a white or near-white matte, including light gray JPEG-like haze.
-    // Fully opaque white artwork inside the mark is preserved.
-    const nearWhiteMatte =
-      min >= 225 && max - min <= 24 && a < 250;
-    if (a <= alphaFloor || nearWhiteMatte) {
+    if (pixels[index + 3] === 0) {
       pixels[index] = 0;
       pixels[index + 1] = 0;
       pixels[index + 2] = 0;
-      pixels[index + 3] = 0;
-      continue;
     }
-
-    // Transparent RGB is zeroed above; visible pixels retain their original
-    // straight-alpha color so antialiased edges composite cleanly.
   }
 
-  const cleaned = sharp(pixels, {
-    raw: { width: info.width, height: info.height, channels: 4 },
-  });
-
-  // Determine a tight crop from meaningful alpha rather than matte noise.
-  const alpha = await cleaned.clone().ensureAlpha().extractChannel(3).raw().toBuffer();
   let minX = info.width;
   let minY = info.height;
   let maxX = -1;
   let maxY = -1;
   for (let y = 0; y < info.height; y += 1) {
     for (let x = 0; x < info.width; x += 1) {
-      if (alpha[y * info.width + x] > 16) {
+      if (pixels[(y * info.width + x) * 4 + 3] > 0) {
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;
@@ -75,58 +56,144 @@ async function loadClean(source, alphaFloor) {
     width: maxX - minX + 1,
     height: maxY - minY + 1,
   };
-  return { cleaned: cleaned.extract(crop), crop, sourceSize: { width: info.width, height: info.height } };
+  return {
+    image: sharp(pixels, {
+      raw: { width: info.width, height: info.height, channels: 4 },
+    }).extract(crop),
+    crop,
+    sourceSize: { width: info.width, height: info.height },
+  };
 }
 
-async function makeAsset(source, alphaFloor, targetWidth, basename, formats) {
-  const { cleaned, crop, sourceSize } = await loadClean(source, alphaFloor);
-  const resized = cleaned
-    .resize({ width: targetWidth, kernel: sharp.kernel.lanczos3, fastShrinkOnLoad: false })
-    .sharpen({ sigma: 0.75, m1: 0.55, m2: 0.3 });
-
+async function writeDerivative(
+  image,
+  targetWidth,
+  basename,
+  formats,
+  crop,
+  sourceBytes,
+  resize = true,
+) {
+  const pipeline = resize
+    ? image
+        .clone()
+        .resize({
+          width: targetWidth,
+          kernel: sharp.kernel.lanczos3,
+          fastShrinkOnLoad: false,
+        })
+        .sharpen({ sigma: 0.6, m1: 0.45, m2: 0.25 })
+    : image.clone();
   const outputs = {};
+
   for (const format of formats) {
     const filename = `${basename}.${format}`;
     const destination = path.join(outDir, filename);
     if (format === "webp") {
-      await resized.clone().webp({ quality: 94, alphaQuality: 100, effort: 6 }).toFile(destination);
+      await pipeline
+        .clone()
+        .webp({ quality: 94, alphaQuality: 100, effort: 6 })
+        .toFile(destination);
     } else {
-      await resized.clone().png({ compressionLevel: 9, adaptiveFiltering: true, palette: false }).toFile(destination);
+      await pipeline
+        .clone()
+        .png({ compressionLevel: 9, adaptiveFiltering: true, palette: false })
+        .toFile(destination);
     }
     const metadata = await sharp(destination).metadata();
-    outputs[format] = { file: `/brand/${filename}`, width: metadata.width, height: metadata.height };
+    outputs[format] = {
+      file: `/brand/${filename}`,
+      width: metadata.width,
+      height: metadata.height,
+    };
   }
 
-  const sourceBytes = await readFile(source);
   return {
-    source: path.relative(root, source),
+    source: path.relative(root, GOLD_SOURCE),
     sourceSha256: createHash("sha256").update(sourceBytes).digest("hex"),
-    sourceSize,
     crop,
     outputs,
   };
 }
 
 await mkdir(outDir, { recursive: true });
+const sourceBytes = await readFile(GOLD_SOURCE);
+const gold = await loadGold(GOLD_SOURCE);
+const goldBuffer = await gold.image.png().toBuffer();
+const goldImage = sharp(goldBuffer);
 
-const full = await makeAsset(FULL_SOURCE, 3, 2200, "kabul-plaza-logo", ["png", "webp"]);
-const fullWeb = await makeAsset(FULL_SOURCE, 3, 1100, "kabul-plaza-logo-web", ["png", "webp"]);
-const mark = await makeAsset(MARK_SOURCE, 12, 1200, "kabul-plaza-mark", ["png", "webp"]);
-const mark512 = await makeAsset(MARK_SOURCE, 12, 512, "kabul-plaza-mark-512", ["png", "webp"]);
-const mark192 = await makeAsset(MARK_SOURCE, 12, 192, "kabul-plaza-mark-192", ["png", "webp"]);
+// The emblem is the left-hand portion of the full gold lockup.
+const markWidth = Math.round(gold.crop.width * 0.426);
+const markImage = sharp(goldBuffer).extract({
+  left: 0,
+  top: 0,
+  width: markWidth,
+  height: gold.crop.height,
+});
+const markCrop = {
+  left: gold.crop.left,
+  top: gold.crop.top,
+  width: markWidth,
+  height: gold.crop.height,
+};
 
-// Apple touch icons cannot use transparency reliably; give the mark the same
-// alabaster canvas as the public site rather than a white rectangle.
-const appleSource = path.join(outDir, "kabul-plaza-mark-512.png");
-await sharp(appleSource)
-  .resize({ width: 144, height: 144, fit: "contain", background: "#faf9f6" })
-  .flatten({ background: "#faf9f6" })
-  .extend({ top: 18, bottom: 18, left: 18, right: 18, background: "#faf9f6" })
+const full = await writeDerivative(
+  goldImage,
+  gold.crop.width,
+  "kabul-plaza-logo",
+  ["png", "webp"],
+  gold.crop,
+  sourceBytes,
+  false,
+);
+const fullWeb = await writeDerivative(
+  goldImage,
+  1200,
+  "kabul-plaza-logo-web",
+  ["png", "webp"],
+  gold.crop,
+  sourceBytes,
+);
+const mark = await writeDerivative(
+  markImage,
+  1200,
+  "kabul-plaza-mark",
+  ["png", "webp"],
+  markCrop,
+  sourceBytes,
+);
+const mark512 = await writeDerivative(
+  markImage,
+  512,
+  "kabul-plaza-mark-512",
+  ["png", "webp"],
+  markCrop,
+  sourceBytes,
+);
+const mark192 = await writeDerivative(
+  markImage,
+  192,
+  "kabul-plaza-mark-192",
+  ["png", "webp"],
+  markCrop,
+  sourceBytes,
+);
+
+// App icons use the same alabaster canvas as the public site.
+await sharp(path.join(outDir, "kabul-plaza-mark-512.png"))
+  .resize({ width: 144, height: 144, fit: "contain", background: "#f5f2ec" })
+  .flatten({ background: "#f5f2ec" })
+  .extend({ top: 18, bottom: 18, left: 18, right: 18, background: "#f5f2ec" })
   .png({ compressionLevel: 9 })
   .toFile(path.join(root, "app", "apple-icon.png"));
 
 await sharp(path.join(outDir, "kabul-plaza-mark-512.png"))
-  .resize({ width: 48, height: 48, fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+  .resize({
+    width: 48,
+    height: 48,
+    fit: "contain",
+    background: { r: 0, g: 0, b: 0, alpha: 0 },
+  })
   .png({ compressionLevel: 9 })
   .toFile(path.join(root, "app", "icon.png"));
 
@@ -149,7 +216,14 @@ const alphaStats = async (file) => {
 
 const manifest = {
   generatedAt: new Date().toISOString(),
-  note: "Original uploads are untouched. White and near-white matte pixels were removed. Every derivative has a transparent background except apple-icon.png.",
+  note:
+    "Kabul Plaza Gold Logo.png supplied by the client is the canonical brand artwork. The tracked source preserves the original transparent background and gold colors; derivatives are cropped and resized without recoloring or white-matte removal.",
+  source: {
+    file: path.relative(root, GOLD_SOURCE),
+    uploadedFile: "Kabul Plaza Gold Logo.png",
+    sourceSha256: createHash("sha256").update(sourceBytes).digest("hex"),
+    ...gold.sourceSize,
+  },
   verification: {
     mark512: await alphaStats(path.join(outDir, "kabul-plaza-mark-512.png")),
     fullWeb: await alphaStats(path.join(outDir, "kabul-plaza-logo-web.png")),

@@ -14,7 +14,7 @@ import {
 import { type Project, type ProjectStatus } from "@/data/projects";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { useUI } from "@/lib/ui-context";
-import { useSiteContact } from "@/lib/site-content";
+import { useSiteContact, useSiteContent } from "@/lib/site-content";
 import { Pill, Reveal, SectionHeading, StatusBadge, buttonClasses, cn } from "./ui";
 
 type Filter = "all" | ProjectStatus;
@@ -31,17 +31,21 @@ function statusLabel(status: ProjectStatus, t: (key: TranslationKey) => string) 
 
 function MiniSlideshow({ project }: { project: Project }) {
   const { t } = useI18n();
+  const { settings } = useSiteContent();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const projectDuration = Math.round(
+    (settings.slideshow?.projectSeconds ?? 4.2) * 1000,
+  );
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || project.gallery.length < 2) return;
     const timer = window.setInterval(
       () => setIndex((current) => (current + 1) % project.gallery.length),
-      4200,
+      projectDuration,
     );
     return () => window.clearInterval(timer);
-  }, [paused, project.gallery.length]);
+  }, [paused, project.gallery.length, projectDuration]);
 
   return (
     <div
@@ -53,7 +57,7 @@ function MiniSlideshow({ project }: { project: Project }) {
         <div
           key={src}
           className={cn(
-            "absolute inset-0 transition-opacity duration-700",
+            "absolute inset-0 kp-soft-crossfade",
             imageIndex === index ? "opacity-100" : "opacity-0",
           )}
           aria-hidden={imageIndex !== index}
@@ -141,6 +145,7 @@ export function Communities() {
             eyebrow={t("communities.eyebrow")}
             title={t("communities.title")}
             subtitle={t("communities.subtitle")}
+            titleId="communities-title"
           />
         </Reveal>
 

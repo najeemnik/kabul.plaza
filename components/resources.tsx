@@ -59,7 +59,7 @@ export function Resources() {
   const contact = useSiteContact();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const phone = contact.phone || t("topbar.phone");
-  const email = contact.email || "info@kabulplaza.com";
+  const email = contact.email || "info@kabul-plaza.com";
   const address = contact.address || t("resources.address");
   const hours = contact.hours || t("resources.hours");
   const [warrantyTerm, setWarrantyTerm] = useState<"90d" | "1y" | "2y">("1y");
@@ -163,6 +163,7 @@ export function Resources() {
             eyebrow={t("resources.eyebrow")}
             title={t("resources.title")}
             subtitle={t("resources.subtitle")}
+            titleId="resources-title"
           />
         </Reveal>
 
@@ -400,7 +401,7 @@ export function Resources() {
                       type="tel"
                       dir="ltr"
                       maxLength={30}
-                      placeholder="+93 78 222 2279"
+                      placeholder="+93 70 777 7677"
                       value={form.phone}
                       onChange={(event) => update("phone", event.target.value)}
                       aria-invalid={errors.phone || undefined}
@@ -509,6 +510,7 @@ export function Resources() {
               <SectionHeading
                 eyebrow={t("faq.eyebrow")}
                 title={t("faq.title")}
+                titleId="faq-title"
                 align="center"
               />
             </Reveal>

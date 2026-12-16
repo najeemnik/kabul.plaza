@@ -52,8 +52,8 @@ function LoginFormInner() {
   const Arrow = dir === "rtl" ? "rotate-180" : "";
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative hidden overflow-hidden bg-slate-brand lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
+    <main className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
+      <div className="relative hidden overflow-hidden bg-slate-brand lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
         <div className="absolute inset-0 opacity-30" aria-hidden>
           <div className="absolute -start-24 top-1/4 h-96 w-96 rounded-full bg-sage-brand/50 blur-3xl" />
           <div className="absolute -end-24 bottom-0 h-[28rem] w-[28rem] rounded-full bg-[#C6D8D2]/25 blur-3xl" />
@@ -98,9 +98,9 @@ function LoginFormInner() {
         <p className="relative text-xs text-white/40">
           © 2026 Kabul Plaza Construction &amp; Development
         </p>
-      </section>
+      </div>
 
-      <section className="flex items-center justify-center bg-canvas p-5 sm:p-10">
+      <div className="flex items-center justify-center bg-canvas p-5 sm:p-10">
         <div className="w-full max-w-md">
           <div className="mb-8 lg:hidden">
             <BrandLockup name={t("brand.name")} subtitle={t("brand.console")} />
@@ -184,8 +184,8 @@ function LoginFormInner() {
             {t("login.backSite")}
           </Link>
         </div>
-      </section>
-    </div>
+      </div>
+    </main>
   );
 }
 

@@ -140,6 +140,7 @@ export function FloorSelector() {
             eyebrow={t("floor.eyebrow")}
             title={t("floor.title")}
             subtitle={t("floor.subtitle")}
+            titleId="floor-title"
           />
         </Reveal>
 
@@ -216,7 +217,9 @@ export function FloorSelector() {
                         disabled={soldOut}
                         onClick={() => setFloor(value)}
                         aria-pressed={active}
-                        aria-label={`${t("floor.floor")} ${value} — ${
+                        aria-label={`${t("floor.floor")} ${value} · F-${String(
+                          value,
+                        ).padStart(2, "0")} — ${
                           soldOut ? t("floor.soldOut") : t("floor.available")
                         }`}
                         className={cn(

@@ -193,11 +193,28 @@ const heroSchema = z.object({
         title: z.string().trim().min(1).max(200),
         subtitle: z.string().trim().max(600).default(""),
         image: localImage.default(""),
+        imageAlt: z.string().trim().max(240).default(""),
         ctaLabel: z.string().trim().max(100).default(""),
         ctaHref: publicUrlOrPath(500, true).default(""),
       }),
     )
     .max(12),
+});
+
+const gallerySchema = z.object({
+  items: z
+    .array(
+      z.object({
+        image: localImage.default(""),
+        imageAlt: z.string().trim().max(240).default(""),
+        caption: z.string().trim().max(500).default(""),
+        category: z
+          .enum(["exteriors", "interiors", "masterplan"])
+          .default("exteriors"),
+      }),
+    )
+    .max(30)
+    .default([]),
 });
 
 const companySchema = z.object({
@@ -255,6 +272,7 @@ const faqSchema = z.object({
 
 export const CONTENT_KEYS = [
   "hero",
+  "gallery",
   "company",
   "services",
   "contact",
@@ -266,6 +284,7 @@ export type ContentKey = (typeof CONTENT_KEYS)[number];
 
 export const ContentSchemas: Record<ContentKey, z.ZodTypeAny> = {
   hero: heroSchema,
+  gallery: gallerySchema,
   company: companySchema,
   services: servicesSchema,
   contact: contactSchema,
@@ -337,7 +356,13 @@ export const LocalizationSettingsSchema = z.object({
   enabledLocales: z.array(z.enum(["fa", "en", "ps"])).min(1).max(3),
 });
 
-export const CurrencySettingsSchema = z.object({
+export const SlideshowSettingsSchema = z.object({
+  heroSeconds: z.coerce.number().min(2).max(30),
+  gallerySeconds: z.coerce.number().min(2).max(30),
+  projectSeconds: z.coerce.number().min(2).max(30),
+});
+
+const CurrencySettingsSchema = z.object({
   currency: z.enum(["USD", "AFN", "EUR"]),
   currencyDisplay: z.enum(["symbol", "code", "name"]),
   usdToAfnRate: z.coerce.number().positive().max(1_000_000).nullable().optional(),
@@ -347,4 +372,5 @@ export const SettingsInputSchema = z.discriminatedUnion("key", [
   z.object({ key: z.literal("company"), value: CompanySettingsSchema }),
   z.object({ key: z.literal("localization"), value: LocalizationSettingsSchema }),
   z.object({ key: z.literal("currency"), value: CurrencySettingsSchema }),
+  z.object({ key: z.literal("slideshow"), value: SlideshowSettingsSchema }),
 ]);

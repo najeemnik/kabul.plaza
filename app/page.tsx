@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { getPublicProjects } from "@/lib/public-projects";
 import { UIProvider } from "@/lib/ui-context";
 import { SiteContentProvider } from "@/lib/site-content";
-import { BrandIntro, INTRO_SESSION_KEY } from "@/components/brand-intro";
+import { INTRO_SESSION_KEY } from "@/lib/public-constants";
+import { BrandIntro } from "@/components/brand-intro";
 import { About } from "@/components/about";
 import { Communities } from "@/components/communities";
 import { FloorSelector } from "@/components/floor-selector";
@@ -13,6 +14,7 @@ import { Header } from "@/components/header";
 import { Hero } from "@/components/hero";
 import { LandEngine } from "@/components/land-engine";
 import { Resources } from "@/components/resources";
+import { ServicesOverview } from "@/components/services-overview";
 
 export const instant = false;
 
@@ -35,11 +37,12 @@ export default async function Home() {
           <Header />
           <main id="main" tabIndex={-1} className="flex-1">
             <Hero />
+            <About />
+            <ServicesOverview />
             <Communities />
             <FloorSelector />
             <LandEngine />
             <Gallery />
-            <About />
             <Resources />
           </main>
           <Footer />

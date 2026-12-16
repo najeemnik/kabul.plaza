@@ -13,18 +13,28 @@ import {
   DEFAULT_SETTINGS,
   formatCurrencyAmount,
   type CurrencySettings,
+  type SlideshowSettings,
 } from "./settings-config";
 
 export interface HeroSlide {
   title: string;
   subtitle: string;
   image: string;
+  imageAlt?: string;
   ctaLabel: string;
   ctaHref: string;
 }
 
+export interface GalleryContentItem {
+  image: string;
+  imageAlt?: string;
+  caption: string;
+  category: "exteriors" | "interiors" | "masterplan";
+}
+
 export interface PublicContent {
   hero?: { slides: HeroSlide[] };
+  gallery?: { items: GalleryContentItem[] };
   company?: {
     title: string;
     body: string;
@@ -55,6 +65,7 @@ export interface PublicSettings {
     enabledLocales: ("fa" | "en" | "ps")[];
   };
   currency?: CurrencySettings;
+  slideshow?: SlideshowSettings;
 }
 
 interface SiteContentValue {
@@ -173,7 +184,7 @@ export function telHref(phone: string): string {
   return `tel:${phone.replace(/[^0-9+]/g, "")}`;
 }
 
-export function whatsappHref(phone: string, fallback = "+93 78 222 2279"): string {
+export function whatsappHref(phone: string, fallback = "+93 70 777 7677"): string {
   const digits = (phone || fallback).replace(/[^0-9]/g, "");
   return `https://wa.me/${digits}`;
 }

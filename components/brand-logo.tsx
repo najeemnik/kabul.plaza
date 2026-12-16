@@ -44,8 +44,8 @@ export function BrandFull({
       <Image
         src="/brand/kabul-plaza-logo-web.webp"
         alt="Kabul Plaza"
-        width={1100}
-        height={926}
+        width={1200}
+        height={449}
         priority={priority}
         sizes={sizes}
         className="h-auto w-full object-contain"

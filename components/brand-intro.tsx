@@ -1,34 +1,59 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import { BrandFull } from "./brand-logo";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { BrandLockup } from "./brand-logo";
 import { useI18n } from "@/lib/i18n";
+import { INTRO_SESSION_KEY } from "@/lib/public-constants";
 
-const INTRO_SESSION_KEY = "kp-brand-intro-v1";
+const INTRO_IMAGES = [
+  "/images/hero-tower.jpg",
+  "/images/hero-courtyard.jpg",
+  "/images/hero-residence.jpg",
+  "/images/hero-masterplan.jpg",
+];
+const STEP_MS = 1450;
+const LAST_HOLD_MS = 1850;
 
 /**
- * A short, once-per-session brand entrance. It never blocks the first paint of
- * the page for returning visitors and is skipped entirely for reduced motion.
+ * A once-per-browser "Timed Cards Opening": full-bleed photographs begin as a
+ * small deck, then open one at a time until the final card gives way to the
+ * homepage. It is decorative, skippable and removed for reduced motion.
  */
 export function BrandIntro() {
-  const { t, dir } = useI18n();
+  const { t, ta, dir } = useI18n();
   const [visible, setVisible] = useState(true);
+  const [started, setStarted] = useState(false);
+  const [active, setActive] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  const translatedSlides = ta<{ title: string; caption: string }[]>("hero.slides");
+  const slides = useMemo(
+    () =>
+      INTRO_IMAGES.map((image, index) => ({
+        image,
+        title: translatedSlides[index]?.title ?? t("hero.brand"),
+        caption: translatedSlides[index]?.caption ?? t("hero.subtitle"),
+      })),
+    [t, translatedSlides],
+  );
 
   const dismiss = useCallback((immediate = false) => {
     setLeaving(true);
-    window.setTimeout(() => setVisible(false), immediate ? 0 : 420);
+    window.setTimeout(
+      () => setVisible(false),
+      immediate ? 0 : 900,
+    );
   }, []);
 
   useEffect(() => {
     let previousOverflow = "";
     try {
-      if (window.sessionStorage.getItem(INTRO_SESSION_KEY) === "seen") {
+      if (window.localStorage.getItem(INTRO_SESSION_KEY) === "seen") {
         const frame = window.requestAnimationFrame(() => setVisible(false));
         return () => window.cancelAnimationFrame(frame);
       }
-      window.sessionStorage.setItem(INTRO_SESSION_KEY, "seen");
+      window.localStorage.setItem(INTRO_SESSION_KEY, "seen");
     } catch {
       // Storage can be unavailable in hardened browser contexts.
     }
@@ -40,25 +65,39 @@ export function BrandIntro() {
 
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const leaveTimer = window.setTimeout(() => setLeaving(true), 1750);
-    const hideTimer = window.setTimeout(() => {
-      setVisible(false);
-      document.body.style.overflow = previousOverflow;
-    }, 2250);
+    const timers = [
+      window.setTimeout(() => setStarted(true), 360),
+      ...INTRO_IMAGES.map((_, index) =>
+        window.setTimeout(() => setActive(index), 760 + index * STEP_MS),
+      ),
+      window.setTimeout(
+        () => setLeaving(true),
+        760 + (INTRO_IMAGES.length - 1) * STEP_MS + LAST_HOLD_MS,
+      ),
+      window.setTimeout(
+        () => setVisible(false),
+        760 + (INTRO_IMAGES.length - 1) * STEP_MS + LAST_HOLD_MS + 950,
+      ),
+    ];
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") dismiss(true);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      window.clearTimeout(leaveTimer);
-      window.clearTimeout(hideTimer);
+      for (const timer of timers) window.clearTimeout(timer);
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
   }, [dismiss]);
 
+  useEffect(() => {
+    if (visible) return;
+    document.body.style.overflow = "";
+  }, [visible]);
+
   if (!visible) return null;
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
+  const activeSlide = slides[active] ?? slides[0];
 
   return (
     <div
@@ -66,35 +105,88 @@ export function BrandIntro() {
       role="dialog"
       aria-modal="true"
       aria-label={t("hero.eyebrow")}
-      className={`kp-brand-intro fixed inset-0 z-[120] flex items-center justify-center overflow-hidden bg-canvas ${
-        leaving ? "kp-brand-intro--leaving" : ""
+      className={`kp-timed-intro fixed inset-0 z-[120] overflow-hidden bg-[#0c1119] text-white ${
+        leaving ? "kp-timed-intro--leaving" : ""
       }`}
     >
-      <div className="kp-brand-intro__halo" aria-hidden />
-      <div className="kp-brand-intro__grain" aria-hidden />
-      <div className="relative z-10 flex w-full max-w-lg flex-col items-center px-8 text-center">
-        <div className="kp-brand-intro__frame" aria-hidden>
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
-        <div className="kp-brand-intro__mark">
-          <BrandFull priority sizes="(max-width: 640px) 260px, 340px" />
-        </div>
-        <div className="kp-brand-intro__line" aria-hidden />
-        <p className="kp-brand-intro__tagline mt-6 text-[10px] font-bold uppercase tracking-[0.32em] text-sage-brand md:text-xs">
-          {t("footer.slogan")}
-        </p>
+      <div className="kp-timed-intro__ambient" aria-hidden />
+      <div className="kp-timed-intro__grain" aria-hidden />
+      <p className="kp-timed-intro__watermark" aria-hidden>
+        KABUL PLAZA
+      </p>
+
+      <div className="kp-timed-intro__top">
+        <BrandLockup
+          name={t("hero.brand")}
+          subtitle={t("footer.slogan")}
+          tone="dark"
+          priority
+        />
         <button
           type="button"
           autoFocus
           onClick={() => dismiss(true)}
-          className="kp-brand-intro__skip mt-10 inline-flex items-center gap-2 rounded-full border border-sage-border bg-white/70 px-5 py-2.5 text-xs font-bold text-sage-dark shadow-sm backdrop-blur transition-colors hover:border-sage-brand hover:bg-sage-tint"
+          className="kp-timed-intro__skip"
         >
-          {t("common.skipIntro")}
-          <Arrow className="h-3.5 w-3.5" aria-hidden />
+          <span>{t("common.skipIntro")}</span>
+          <X className="h-3.5 w-3.5 sm:hidden" aria-hidden />
+          <Arrow className="hidden h-3.5 w-3.5 sm:block" aria-hidden />
         </button>
+      </div>
+
+      <div className="kp-timed-intro__stage" aria-hidden>
+        {slides.map((slide, index) => {
+          const offset = index - active;
+          const state =
+            started && index === active
+              ? "active"
+              : index < active
+                ? "past"
+                : "upcoming";
+          return (
+            <div
+              key={slide.image}
+              data-state={state}
+              style={{ "--kp-card-offset": Math.max(0, offset) } as React.CSSProperties}
+              className="kp-timed-card"
+            >
+              <Image
+                src={slide.image}
+                alt=""
+                fill
+                priority={index === 0}
+                sizes="100vw"
+                className="object-cover"
+              />
+              <span className="kp-timed-card__shade" aria-hidden />
+              <span className="kp-timed-card__number nums-latin">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="kp-timed-intro__copy" key={`${active}-${dir}`}>
+        <p className="kp-timed-intro__eyebrow">
+          <span aria-hidden />
+          {t("hero.eyebrow")}
+        </p>
+        <h1>{activeSlide?.title}</h1>
+        <p className="kp-timed-intro__caption">{activeSlide?.caption}</p>
+      </div>
+
+      <div className="kp-timed-intro__bottom">
+        <div className="kp-timed-intro__progress" aria-hidden>
+          {slides.map((slide, index) => (
+            <span key={slide.image} data-active={index === active}>
+              <i style={{ animationDuration: `${STEP_MS}ms` }} />
+            </span>
+          ))}
+        </div>
+        <p className="nums-latin">
+          {String(active + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
+        </p>
       </div>
     </div>
   );

@@ -1,145 +1,132 @@
 {
-  "generatedAt": "2026-12-04T20:36:17.251Z",
-  "note": "Original uploads are untouched. White and near-white matte pixels were removed. Every derivative has a transparent background except apple-icon.png.",
+  "generatedAt": "2026-12-15T23:11:35.135Z",
+  "note": "Kabul Plaza Gold Logo.png supplied by the client is the canonical brand artwork. The tracked source preserves the original transparent background and gold colors; derivatives are cropped and resized without recoloring or white-matte removal.",
+  "source": {
+    "file": "assets/brand/kabul-plaza-gold-logo.png",
+    "uploadedFile": "Kabul Plaza Gold Logo.png",
+    "sourceSha256": "b77a0cdde4ed990c50ab66b5f4f7ccdb7e161c6ca83903b072a1e37d91ee54ee",
+    "width": 2172,
+    "height": 724
+  },
   "verification": {
     "mark512": {
       "width": 512,
-      "height": 405,
-      "fullyTransparentPercent": 51.4
+      "height": 450,
+      "fullyTransparentPercent": 69.2
     },
     "fullWeb": {
-      "width": 1100,
-      "height": 926,
-      "fullyTransparentPercent": 54.9
+      "width": 1200,
+      "height": 449,
+      "fullyTransparentPercent": 78.9
     }
   },
   "full": {
-    "source": "google_drive/logo.png",
-    "sourceSha256": "9d46419659c810c2e2d20667ad88176b50a71fdf601066a3ac6ba8d7bb990b84",
-    "sourceSize": {
-      "width": 768,
-      "height": 639
-    },
+    "source": "assets/brand/kabul-plaza-gold-logo.png",
+    "sourceSha256": "b77a0cdde4ed990c50ab66b5f4f7ccdb7e161c6ca83903b072a1e37d91ee54ee",
     "crop": {
-      "left": 21,
-      "top": 16,
-      "width": 729,
-      "height": 614
+      "left": 168,
+      "top": 8,
+      "width": 1829,
+      "height": 684
     },
     "outputs": {
       "png": {
         "file": "/brand/kabul-plaza-logo.png",
-        "width": 2200,
-        "height": 1853
+        "width": 1829,
+        "height": 684
       },
       "webp": {
         "file": "/brand/kabul-plaza-logo.webp",
-        "width": 2200,
-        "height": 1853
+        "width": 1829,
+        "height": 684
       }
     }
   },
   "fullWeb": {
-    "source": "google_drive/logo.png",
-    "sourceSha256": "9d46419659c810c2e2d20667ad88176b50a71fdf601066a3ac6ba8d7bb990b84",
-    "sourceSize": {
-      "width": 768,
-      "height": 639
-    },
+    "source": "assets/brand/kabul-plaza-gold-logo.png",
+    "sourceSha256": "b77a0cdde4ed990c50ab66b5f4f7ccdb7e161c6ca83903b072a1e37d91ee54ee",
     "crop": {
-      "left": 21,
-      "top": 16,
-      "width": 729,
-      "height": 614
+      "left": 168,
+      "top": 8,
+      "width": 1829,
+      "height": 684
     },
     "outputs": {
       "png": {
         "file": "/brand/kabul-plaza-logo-web.png",
-        "width": 1100,
-        "height": 926
+        "width": 1200,
+        "height": 449
       },
       "webp": {
         "file": "/brand/kabul-plaza-logo-web.webp",
-        "width": 1100,
-        "height": 926
+        "width": 1200,
+        "height": 449
       }
     }
   },
   "mark": {
-    "source": "google_drive/Transparent logo for eng sir.PNG",
-    "sourceSha256": "8544c789c2ab643243614028edb16651cf58f5eefb26aa55ce3847efc67f735c",
-    "sourceSize": {
-      "width": 1536,
-      "height": 1024
-    },
+    "source": "assets/brand/kabul-plaza-gold-logo.png",
+    "sourceSha256": "b77a0cdde4ed990c50ab66b5f4f7ccdb7e161c6ca83903b072a1e37d91ee54ee",
     "crop": {
-      "left": 272,
-      "top": 97,
-      "width": 934,
-      "height": 739
+      "left": 168,
+      "top": 8,
+      "width": 779,
+      "height": 684
     },
     "outputs": {
       "png": {
         "file": "/brand/kabul-plaza-mark.png",
         "width": 1200,
-        "height": 949
+        "height": 1054
       },
       "webp": {
         "file": "/brand/kabul-plaza-mark.webp",
         "width": 1200,
-        "height": 949
+        "height": 1054
       }
     }
   },
   "mark512": {
-    "source": "google_drive/Transparent logo for eng sir.PNG",
-    "sourceSha256": "8544c789c2ab643243614028edb16651cf58f5eefb26aa55ce3847efc67f735c",
-    "sourceSize": {
-      "width": 1536,
-      "height": 1024
-    },
+    "source": "assets/brand/kabul-plaza-gold-logo.png",
+    "sourceSha256": "b77a0cdde4ed990c50ab66b5f4f7ccdb7e161c6ca83903b072a1e37d91ee54ee",
     "crop": {
-      "left": 272,
-      "top": 97,
-      "width": 934,
-      "height": 739
+      "left": 168,
+      "top": 8,
+      "width": 779,
+      "height": 684
     },
     "outputs": {
       "png": {
         "file": "/brand/kabul-plaza-mark-512.png",
         "width": 512,
-        "height": 405
+        "height": 450
       },
       "webp": {
         "file": "/brand/kabul-plaza-mark-512.webp",
         "width": 512,
-        "height": 405
+        "height": 450
       }
     }
   },
   "mark192": {
-    "source": "google_drive/Transparent logo for eng sir.PNG",
-    "sourceSha256": "8544c789c2ab643243614028edb16651cf58f5eefb26aa55ce3847efc67f735c",
-    "sourceSize": {
-      "width": 1536,
-      "height": 1024
-    },
+    "source": "assets/brand/kabul-plaza-gold-logo.png",
+    "sourceSha256": "b77a0cdde4ed990c50ab66b5f4f7ccdb7e161c6ca83903b072a1e37d91ee54ee",
     "crop": {
-      "left": 272,
-      "top": 97,
-      "width": 934,
-      "height": 739
+      "left": 168,
+      "top": 8,
+      "width": 779,
+      "height": 684
     },
     "outputs": {
       "png": {
         "file": "/brand/kabul-plaza-mark-192.png",
         "width": 192,
-        "height": 152
+        "height": 169
       },
       "webp": {
         "file": "/brand/kabul-plaza-mark-192.webp",
         "width": 192,
-        "height": 152
+        "height": 169
       }
     }
   }

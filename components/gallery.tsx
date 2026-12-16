@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { safeImageSrc, useSiteContent } from "@/lib/site-content";
 import { Pill, Reveal, SectionHeading, cn } from "./ui";
 
 type Category = "exteriors" | "interiors" | "masterplan";
@@ -29,20 +30,53 @@ const galleryImages: { src: string; category: Category; caption: number }[] = [
 
 type Filter = "all" | Category;
 
+type GalleryEntry = {
+  src: string;
+  category: Category;
+  caption: string;
+  alt: string;
+};
+
 export function Gallery() {
   const { t, ta } = useI18n();
+  const { content, settings } = useSiteContent();
   const captions = ta<string[]>("gallery.captions");
   const [filter, setFilter] = useState<Filter>("all");
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [lightbox, setLightbox] = useState(false);
+  const galleryDuration = Math.round(
+    (settings.slideshow?.gallerySeconds ?? 5.2) * 1000,
+  );
+
+  const sourceItems = useMemo<GalleryEntry[]>(() => {
+    const managed = (content.gallery?.items ?? []).flatMap((item, itemIndex) => {
+      const src = safeImageSrc(item.image);
+      if (!src) return [];
+      return [
+        {
+          src,
+          category: item.category,
+          caption: item.caption || `Kabul Plaza · ${itemIndex + 1}`,
+          alt: item.imageAlt || item.caption || `Kabul Plaza · ${itemIndex + 1}`,
+        },
+      ];
+    });
+    if (managed.length) return managed;
+    return galleryImages.map((item) => ({
+      src: item.src,
+      category: item.category,
+      caption: captions[item.caption] ?? "Kabul Plaza",
+      alt: captions[item.caption] ?? "Kabul Plaza",
+    }));
+  }, [captions, content.gallery]);
 
   const items = useMemo(
     () =>
       filter === "all"
-        ? galleryImages
-        : galleryImages.filter((item) => item.category === filter),
-    [filter],
+        ? sourceItems
+        : sourceItems.filter((item) => item.category === filter),
+    [filter, sourceItems],
   );
 
   const current = items[index] ?? items[0];
@@ -61,9 +95,9 @@ export function Gallery() {
     if (paused || lightbox || items.length < 2) return;
     const timer = window.setInterval(() => {
       setIndex((value) => (value + 1) % items.length);
-    }, 5200);
+    }, galleryDuration);
     return () => window.clearInterval(timer);
-  }, [paused, lightbox, items.length, index]);
+  }, [paused, lightbox, items.length, index, galleryDuration]);
 
   useEffect(() => {
     if (!lightbox) return;
@@ -97,6 +131,7 @@ export function Gallery() {
               eyebrow={t("gallery.eyebrow")}
               title={t("gallery.title")}
               subtitle={t("gallery.subtitle")}
+              titleId="gallery-title"
             />
             <div className="flex flex-wrap gap-2" role="group" aria-label={t("gallery.eyebrow")}>
               {filters.map((item) => (
@@ -125,19 +160,19 @@ export function Gallery() {
             onBlurCapture={() => setPaused(false)}
           >
             <div className="relative overflow-hidden rounded-[2rem] border border-card-border bg-limestone shadow-[0_30px_80px_-48px_rgba(30,41,59,0.4)]">
-              <div className="relative aspect-[16/10] sm:aspect-[16/8]">
+              <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-[16/9]">
                 {items.map((item, itemIndex) => (
                   <div
                     key={item.src}
                     className={cn(
-                      "absolute inset-0 transition-opacity duration-700",
+                      "absolute inset-0 kp-soft-crossfade",
                       itemIndex === index ? "opacity-100" : "pointer-events-none opacity-0",
                     )}
                     aria-hidden={itemIndex !== index}
                   >
                     <Image
                       src={item.src}
-                      alt={captions[item.caption] ?? "Kabul Plaza"}
+                      alt={item.alt}
                       fill
                       sizes="(max-width: 1280px) 100vw, 1280px"
                       className="object-cover"
@@ -159,7 +194,7 @@ export function Gallery() {
 
                 <div className="absolute inset-x-0 bottom-0 flex flex-col gap-4 p-5 md:flex-row md:items-end md:justify-between md:p-7">
                   <p className="max-w-2xl text-sm font-medium leading-7 text-white drop-shadow-sm md:text-base">
-                    {current ? captions[current.caption] : ""}
+                    {current?.caption ?? ""}
                   </p>
                   <div className="flex shrink-0 items-center gap-2">
                     <button
@@ -202,7 +237,7 @@ export function Gallery() {
                   type="button"
                   role="tab"
                   aria-selected={itemIndex === index}
-                  aria-label={captions[item.caption] ?? `Image ${itemIndex + 1}`}
+                  aria-label={item.caption || `Image ${itemIndex + 1}`}
                   onClick={() => setIndex(itemIndex)}
                   className={cn(
                     "relative h-20 w-28 shrink-0 overflow-hidden rounded-2xl border transition-all duration-300 md:h-24 md:w-36",
@@ -252,7 +287,7 @@ export function Gallery() {
               <Image
                 key={current.src}
                 src={current.src}
-                alt={captions[current.caption] ?? "Kabul Plaza"}
+                alt={current?.alt ?? "Kabul Plaza"}
                 fill
                 sizes="100vw"
                 className="object-contain"
@@ -278,7 +313,7 @@ export function Gallery() {
           </div>
 
           <p className="mx-auto max-w-3xl pb-2 text-center text-xs leading-6 text-ink-secondary md:text-sm">
-            {captions[current.caption]}
+            {current?.caption ?? ""}
           </p>
         </div>
       ) : null}

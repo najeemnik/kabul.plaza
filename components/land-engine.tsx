@@ -195,6 +195,7 @@ export function LandEngine() {
             eyebrow={t("land.eyebrow")}
             title={t("land.title")}
             subtitle={t("land.subtitle")}
+            titleId="land-title"
           />
         </Reveal>
 
@@ -528,7 +529,7 @@ export function LandEngine() {
                       required
                       dir="ltr"
                       maxLength={30}
-                      placeholder="+93 78 222 2279"
+                      placeholder="+93 70 777 7677"
                       value={form.phone}
                       onChange={(event) => update("phone", event.target.value)}
                       aria-invalid={errors.phone || undefined}

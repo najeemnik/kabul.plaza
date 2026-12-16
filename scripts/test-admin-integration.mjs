@@ -492,6 +492,37 @@ async function main() {
       form: form2,
     });
     assert.equal(secondUpload.status, 201);
+
+    const replacementImage = await sharp({
+      create: {
+        width: 1200,
+        height: 800,
+        channels: 3,
+        background: { r: 184, g: 135, b: 50 },
+      },
+    })
+      .jpeg()
+      .toBuffer();
+    const replacementForm = new FormData();
+    replacementForm.set(
+      "file",
+      new Blob([replacementImage], { type: "image/jpeg" }),
+      "replacement.jpg",
+    );
+    const replaced = await request(`/api/admin/media/${secondUpload.payload.id}`, {
+      method: "PUT",
+      session: content,
+      form: replacementForm,
+    });
+    assert.equal(replaced.status, 200, JSON.stringify(replaced.payload));
+    assert.notEqual(replaced.payload.url, secondUpload.payload.url);
+    assert.equal(replaced.payload.mimeType, "image/webp");
+    const oldReplacement = await request(secondUpload.payload.url);
+    assert.equal(oldReplacement.status, 404);
+    const newReplacement = await request(replaced.payload.url);
+    assert.equal(newReplacement.status, 200);
+    assert.equal(newReplacement.headers.get("content-type"), "image/webp");
+
     const reordered = await request("/api/admin/media/reorder", {
       method: "POST",
       session: content,
@@ -598,6 +629,26 @@ async function main() {
     });
     assert.equal(company.status, 200);
 
+    const gallery = await request("/api/admin/content", {
+      method: "PUT",
+      session: content,
+      body: {
+        key: "gallery",
+        locale: "en",
+        published: true,
+        value: {
+          items: [
+            {
+              image: "/images/hero-tower.jpg",
+              caption: "Managed gallery view",
+              category: "exteriors",
+            },
+          ],
+        },
+      },
+    });
+    assert.equal(gallery.status, 200, JSON.stringify(gallery.payload));
+
     const publicFa = await request("/api/public/content?locale=fa");
     assert.equal(publicFa.status, 200);
     assert.equal(publicFa.payload.content.hero.slides[0].title, "اسلاید مدیریت‌شده");
@@ -605,6 +656,10 @@ async function main() {
     assert.equal(publicEn.payload.content.faq.items[0].question, "Can I schedule a visit?");
     assert.equal(publicEn.payload.content.social.items[0].platform, "Instagram");
     assert.equal(publicEn.payload.content.company.title, "Built around better living");
+    assert.equal(
+      publicEn.payload.content.gallery.items[0].caption,
+      "Managed gallery view",
+    );
 
     const invalidContent = await request("/api/admin/content", {
       method: "PUT",
@@ -733,8 +788,21 @@ async function main() {
       },
     });
     assert.equal(currency.status, 200);
+    const slideshow = await request("/api/admin/settings", {
+      method: "PUT",
+      session: admin,
+      body: {
+        key: "slideshow",
+        value: { heroSeconds: 8.5, gallerySeconds: 6.5, projectSeconds: 5.5 },
+      },
+    });
+    assert.equal(slideshow.status, 200, JSON.stringify(slideshow.payload));
+
     const publicContent = await request("/api/public/content?locale=en");
     assert.equal(publicContent.payload.settings.company.email, "info@example.test");
+    assert.equal(publicContent.payload.settings.slideshow.heroSeconds, 8.5);
+    assert.equal(publicContent.payload.settings.slideshow.gallerySeconds, 6.5);
+    assert.equal(publicContent.payload.settings.slideshow.projectSeconds, 5.5);
   });
 
   await test("reports use real sales/inquiries and export functional Excel/PDF", async () => {
@@ -789,6 +857,7 @@ async function main() {
     const actions = events.payload.events.map((event) => event.action);
     assert.ok(actions.includes("admin.project.create"));
     assert.ok(actions.includes("admin.media.upload"));
+    assert.ok(actions.includes("admin.media.replace"));
     assert.ok(actions.includes("admin.settings.update"));
     const adminEvents = await request("/api/admin/audit-logs", { session: admin });
     assert.equal(adminEvents.status, 200);
@@ -862,8 +931,20 @@ async function main() {
     const home = await fetch(`${base}/`, { headers: { "Accept-Language": "fa" } });
     assert.equal(home.status, 200);
     const html = await home.text();
-    assert.match(html, /<html lang="fa" dir="rtl"/);
+    assert.match(html, /<html lang="en" dir="ltr"/);
     assert.ok(html.includes("kabul-plaza-mark-512.webp"));
+    assert.ok(html.includes("document.documentElement.dataset.theme"));
+
+    const about = await fetch(`${base}/about`);
+    assert.equal(about.status, 200);
+    const aboutHtml = await about.text();
+    assert.match(aboutHtml, /<html lang="en" dir="ltr"/);
+    assert.ok(aboutHtml.includes("Built on trust. Designed for lasting value."));
+    assert.ok(aboutHtml.includes("Our company"));
+
+    const sitemap = await fetch(`${base}/sitemap.xml`);
+    assert.equal(sitemap.status, 200);
+    assert.match(await sitemap.text(), /https:\/\/kabulplaza\.com\/about/);
 
     const projects = await request("/api/public/projects");
     assert.equal(projects.status, 200);

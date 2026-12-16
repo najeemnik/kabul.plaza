@@ -57,12 +57,14 @@ export function SectionHeading({
   subtitle,
   align = "start",
   className,
+  titleId,
 }: {
   eyebrow: string;
   title: string;
   subtitle?: string;
   align?: "start" | "center";
   className?: string;
+  titleId?: string;
 }) {
   return (
     <div
@@ -84,7 +86,7 @@ export function SectionHeading({
         </span>
         <span className="h-px w-10 bg-sage-brand" aria-hidden />
       </div>
-      <h2 className="font-display text-3xl leading-[1.15] text-slate-brand md:text-[2.6rem]">
+      <h2 id={titleId} className="font-display text-3xl leading-[1.15] text-slate-brand md:text-[2.6rem]">
         {title}
       </h2>
       {subtitle ? (
