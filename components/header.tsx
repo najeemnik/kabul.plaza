@@ -22,6 +22,7 @@ import type { Lang, ProjectStatus } from "@/data/projects";
 import { Button, Monogram, buttonClasses, cn } from "./ui";
 import { ThemeToggle } from "./theme-toggle";
 import { HeaderClockWeather } from "./header-clock-weather";
+import { HeaderAnalogClock } from "./header-analog-clock";
 
 const statusDot: Record<ProjectStatus, string> = {
   active: "bg-[#10B981]",
@@ -55,6 +56,7 @@ export function Header() {
   const address = contact.address || t("topbar.address");
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileSection, setMobileSection] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -107,6 +109,7 @@ export function Header() {
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setMobileOpen(false);
+      setMobileSection(null);
       window.requestAnimationFrame(() => {
         menuButtonRef.current?.focus({ preventScroll: true });
       });
@@ -150,6 +153,7 @@ export function Header() {
   const closeAll = () => {
     setOpenMenu(null);
     setMobileOpen(false);
+    setMobileSection(null);
   };
 
   const focusMenuItem = (menuId: string, edge: "first" | "last" = "first") => {
@@ -225,6 +229,7 @@ export function Header() {
 
   const closeMobile = (returnFocus = false) => {
     setMobileOpen(false);
+    setMobileSection(null);
     if (returnFocus) {
       window.requestAnimationFrame(() => {
         menuButtonRef.current?.focus({ preventScroll: true });
@@ -343,6 +348,20 @@ export function Header() {
         openResource("contact");
       },
     },
+  ];
+
+  const mobileGroups: { id: string; label: string; icon: typeof Building2; items: MenuItem[] }[] = [
+    ...menus.map((menu) => ({
+      ...menu,
+      icon: menu.id === "about" ? Building2 : menu.id === "communities" ? Home : ShieldCheck,
+    })),
+    {
+      id: "land",
+      label: t("nav.land"),
+      icon: FileCheck2,
+      items: landItems.map((item) => ({ label: item.label, action: () => { closeAll(); openLand(item.tab); } })),
+    },
+    { id: "more", label: t("nav.more"), icon: MoreHorizontal, items: moreItems },
   ];
 
   const brandName = lang === "en" ? "Kabul Plaza" : "کابل پلازا";
@@ -529,6 +548,7 @@ export function Header() {
               </div>
             </nav>
 
+            <HeaderAnalogClock />
             <div className="kp-header-actions">
               <Button
                 size="sm"
@@ -627,171 +647,62 @@ export function Header() {
           <div
             id="kp-mobile-menu"
             ref={drawerRef}
-            className="kp-drawer absolute inset-y-0 end-0 flex w-[min(90vw,400px)] flex-col overflow-y-auto overscroll-contain border-s border-divider bg-canvas shadow-2xl"
+            className="kp-drawer kp-mobile-panel"
             data-lenis-prevent
           >
-            <div className="flex items-center justify-between border-b border-divider bg-card/60 px-5 py-4 backdrop-blur-xl">
-              <Link
-                href="/?section=hero"
-                onClick={home}
-                className="group flex items-center gap-3 rounded-xl"
-              >
-                <Monogram className="h-11 w-11 transition-transform duration-700 group-hover:scale-105" />
-                <span className="font-display text-base text-slate-brand">
-                  {brandName}
-                </span>
+            <div className="kp-mobile-panel__header">
+              <Link href="/?section=hero" onClick={home} className="kp-mobile-brand">
+                <Monogram className="h-9 w-9 shrink-0" />
+                <span className="font-display text-sm font-semibold text-slate-brand">{brandName}</span>
                 <span className="sr-only">{t("nav.home")}</span>
               </Link>
-              <button
-                ref={closeButtonRef}
-                type="button"
-                aria-label={t("nav.close")}
-                onClick={() => closeMobile(true)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-card-border bg-card text-slate-brand transition-all duration-700 hover:rotate-90 hover:border-sage-brand hover:text-sage-brand"
-              >
-                <X className="h-5 w-5" />
+              <button ref={closeButtonRef} type="button" aria-label={t("nav.close")} onClick={() => closeMobile(true)} className="kp-mobile-close">
+                <X className="h-[18px] w-[18px]" aria-hidden />
               </button>
             </div>
 
-            <div className="flex-1 space-y-6 px-5 py-6">
-              <div
-                className="kp-drawer-item"
-                style={{ "--kp-i": 0 } as React.CSSProperties}
-              >
-                <button
-                  type="button"
-                  onClick={() => go("hero")}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-card-border bg-card px-4 py-3.5 text-start text-sm font-bold text-slate-brand transition-colors hover:border-sage-brand hover:bg-sage-surface"
-                >
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-sage-tint text-sage-brand">
-                    <Home className="h-4 w-4" aria-hidden />
-                  </span>
-                  {t("nav.home")}
-                </button>
-              </div>
-
-              <div
-                className="kp-drawer-item flex items-center justify-between rounded-2xl border border-card-border bg-card px-4 py-3"
-                style={{ "--kp-i": 1 } as React.CSSProperties}
-              >
-                <span className="text-xs font-semibold text-ink-secondary">
-                  {t("nav.theme")}
-                </span>
-                <ThemeToggle />
-              </div>
-
-              {menus.map((menu, menuIndex) => (
-                <div
-                  key={menu.id}
-                  className="kp-drawer-item"
-                  style={{ "--kp-i": menuIndex + 2 } as React.CSSProperties}
-                >
-                  <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-ink-muted">
-                    {menu.label}
-                  </p>
-                  <div className="space-y-1">
-                    {menu.items.map((item) => (
+            <div className="kp-mobile-panel__body">
+              <nav aria-label={t("nav.menu")} className="kp-mobile-nav">
+                {mobileGroups.map((group) => {
+                  const Icon = group.icon;
+                  const expanded = mobileSection === group.id;
+                  return (
+                    <div key={group.id} className="kp-mobile-nav__group">
                       <button
-                        key={item.label}
                         type="button"
-                        onClick={item.action}
-                        className="flex w-full items-center gap-2.5 rounded-xl border border-transparent px-3 py-3 text-start text-sm font-medium text-ink-secondary transition-all duration-500 hover:border-card-border hover:bg-card hover:text-slate-brand"
+                        className="kp-mobile-nav__trigger"
+                        aria-expanded={expanded}
+                        aria-controls={`kp-mobile-group-${group.id}`}
+                        onClick={() => setMobileSection(expanded ? null : group.id)}
                       >
-                        {item.status ? (
-                          <span
-                            className={cn(
-                              "h-2 w-2 shrink-0 rounded-full",
-                              statusDot[item.status],
-                            )}
-                            aria-hidden
-                          />
-                        ) : null}
-                        {item.label}
+                        <span className="kp-mobile-nav__icon"><Icon aria-hidden /></span>
+                        <span className="kp-mobile-nav__label">{group.label}</span>
+                        <ChevronDown className={cn("kp-mobile-nav__chevron", expanded && "is-open")} aria-hidden />
                       </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-
-              <div
-                className="kp-drawer-item"
-                style={{ "--kp-i": menus.length + 2 } as React.CSSProperties}
-              >
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-ink-muted">
-                  {t("nav.land")}
-                </p>
-                <div className="space-y-2">
-                  {landItems.map((item) => (
-                    <button
-                      key={item.tab}
-                      type="button"
-                      onClick={() => {
-                        closeAll();
-                        openLand(item.tab);
-                      }}
-                      className="flex w-full items-center gap-3 rounded-2xl border border-sage-border bg-sage-tint px-4 py-3.5 text-start text-sm font-bold text-sage-dark transition-all duration-500 hover:-translate-y-0.5 hover:border-sage-brand"
-                    >
-                      <FileCheck2 className="h-4 w-4 shrink-0" aria-hidden />
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div
-                className="kp-drawer-item"
-                style={{ "--kp-i": menus.length + 3 } as React.CSSProperties}
-              >
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-ink-muted">
-                  {t("nav.more")}
-                </p>
-                <div className="space-y-1">
-                  {moreItems.map((item) => (
-                    <button
-                      key={item.label}
-                      type="button"
-                      onClick={item.action}
-                      className="flex w-full items-center gap-2.5 rounded-xl border border-transparent px-3 py-3 text-start text-sm font-medium text-ink-secondary transition-all duration-500 hover:border-card-border hover:bg-card hover:text-slate-brand"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+                      {expanded ? (
+                        <div id={`kp-mobile-group-${group.id}`} className="kp-mobile-nav__submenu">
+                          {group.items.map((item) => (
+                            <button key={item.label} type="button" onClick={item.action} className="kp-mobile-nav__link">
+                              {item.status ? <span className={cn("h-2 w-2 shrink-0 rounded-full", statusDot[item.status])} aria-hidden /> : null}
+                              <span>{item.label}</span>
+                            </button>
+                          ))}
+                          {group.id === "more" ? <div className="kp-mobile-nav__details"><p>{address}</p><p>{t("topbar.trust")}</p></div> : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </nav>
+              <div className="kp-mobile-theme"><span>{t("nav.theme")}</span><ThemeToggle compact /></div>
             </div>
 
-            <div className="border-t border-divider bg-card/50 p-5">
-              <button
-                type="button"
-                className={buttonClasses("primary", "lg", "w-full")}
-                onClick={() => {
-                  closeAll();
-                  openResource("contact");
-                }}
-              >
+            <div className="kp-mobile-panel__footer">
+              <button type="button" className={buttonClasses("primary", "sm", "w-full")} onClick={() => { closeAll(); openResource("contact"); }}>
                 {t("nav.contact")}
               </button>
-              <a
-                href={telHref(phone)}
-                className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-sage-brand"
-                dir="ltr"
-              >
-                <Phone className="h-4 w-4" aria-hidden />
-                {phone}
-              </a>
-              <p className="mt-2 text-center text-[11px] text-ink-muted">
-                {t("topbar.hours")}
-              </p>
-              <div className="mt-4 space-y-2 border-t border-divider pt-4">
-                <p className="flex items-start gap-2 text-[11px] leading-5 text-ink-muted">
-                  <Building2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage-brand" aria-hidden />
-                  {address}
-                </p>
-                <p className="flex items-center gap-2 text-[11px] font-semibold text-sage-brand">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  {t("topbar.trust")}
-                </p>
-              </div>
+              <a href={telHref(phone)} className="kp-mobile-phone" dir="ltr"><Phone className="h-3.5 w-3.5" aria-hidden />{phone}</a>
+              <p className="kp-mobile-hours">{t("topbar.hours")}</p>
             </div>
           </div>
         </div>

@@ -145,7 +145,7 @@ export function CompanyAbout() {
         </div>
       </section>
 
-      <section id="services" className="py-20 md:py-28" aria-labelledby="company-services-title">
+      <section id="services" className="kp-services-reveal py-20 md:py-28" aria-labelledby="company-services-title">
         <div className="kp-container grid gap-12 lg:grid-cols-12 lg:gap-16">
           <Reveal className="lg:col-span-5">
             <div className="lg:sticky lg:top-32">
@@ -167,7 +167,7 @@ href="/?open=contact"
           <div className="lg:col-span-7">
             <div className="border-t border-card-border">
               {company.services.items.map((service, index) => (
-                <Reveal key={service.title} delay={index * 60}>
+                <Reveal key={service.title} delay={index * 110}>
                   <article className="group grid grid-cols-[42px_1fr] gap-4 border-b border-card-border py-7 transition-colors hover:bg-limestone sm:grid-cols-[52px_1fr_24px] sm:px-4">
                     <span className="nums-latin pt-1 text-xs font-bold text-gold">
                       {String(index + 1).padStart(2, "0")}

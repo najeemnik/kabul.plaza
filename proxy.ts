@@ -11,7 +11,7 @@ export function proxy(request: NextRequest) {
     "frame-ancestors 'none'",
     "object-src 'none'",
     "frame-src https://www.youtube-nocookie.com",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https://tile.openstreetmap.org",
     "font-src 'self' data:",
     "style-src 'self' 'unsafe-inline'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,

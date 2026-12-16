@@ -19,6 +19,11 @@ import { buttonClasses, cn } from "./ui";
 
 const SLIDE_DURATION = 6500;
 
+function localizeHeroDigits(value: string | number, language: "en" | "fa" | "ps") {
+  const text = String(value);
+  return language === "en" ? text : text.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+}
+
 const slideImages = [
   "/images/hero-tower.jpg",
   "/images/hero-courtyard.jpg",
@@ -208,7 +213,7 @@ export function Hero() {
             <div>
               <dt className="sr-only">{copy?.communitiesLabel || t("hero.statCommunities")}</dt>
               <dd className="nums-latin text-2xl font-semibold text-white md:text-3xl">
-                {copy?.communitiesValue || projectList.length}
+                {localizeHeroDigits(copy?.communitiesValue || projectList.length, lang)}
               </dd>
               <dd className="mt-1 text-[10px] leading-5 text-white/65 md:text-[11px]">
                 {copy?.communitiesLabel || t("hero.statCommunities")}
@@ -217,7 +222,7 @@ export function Hero() {
             <div>
               <dt className="sr-only">{copy?.warrantyLabel || t("hero.statWarranty")}</dt>
               <dd className="nums-latin text-2xl font-semibold text-white md:text-3xl">
-                {copy?.warrantyValue || "2"}<span className="text-[#e8c97f]">{copy?.warrantySuffix || t("hero.yearShort")}</span>
+                <bdi>{localizeHeroDigits(copy?.warrantyValue || "2", lang)}</bdi><span className="text-[#e8c97f]">{copy?.warrantySuffix || t("hero.yearShort")}</span>
               </dd>
               <dd className="mt-1 text-[10px] leading-5 text-white/65 md:text-[11px]">
                 {copy?.warrantyLabel || t("hero.statWarranty")}
@@ -226,7 +231,7 @@ export function Hero() {
             <div>
               <dt className="sr-only">{copy?.deedsLabel || t("hero.statDeeds")}</dt>
               <dd className="nums-latin text-2xl font-semibold text-white md:text-3xl">
-                {copy?.deedsValue || "100"}<span className="text-[#e8c97f]">{copy?.deedsSuffix || "%"}</span>
+                <bdi>{localizeHeroDigits(copy?.deedsValue || "100", lang)}</bdi><span className="text-[#e8c97f]">{copy?.deedsSuffix || (lang === "en" ? "%" : "٪")}</span>
               </dd>
               <dd className="mt-1 text-[10px] leading-5 text-white/65 md:text-[11px]">
                 {copy?.deedsLabel || t("hero.statDeeds")}
@@ -264,8 +269,8 @@ export function Hero() {
               >
                 <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden />
               </button>
-              <span className="nums-latin min-w-14 text-center text-[11px] font-semibold text-white/75" aria-live="polite">
-                {String(activeIndex + 1).padStart(2, "0")} / {String(slideCount).padStart(2, "0")}
+              <span className="nums-latin min-w-14 text-center text-[11px] font-semibold text-white/75" aria-live="polite" dir="ltr">
+                {localizeHeroDigits(String(activeIndex + 1).padStart(2, "0"), lang)} / {localizeHeroDigits(String(slideCount).padStart(2, "0"), lang)}
               </span>
               <button
                 type="button"

@@ -48,9 +48,9 @@ const SECTION_ROUTES: Record<string, "/" | "/about"> = {
   vision: "/about",
 };
 
-const COVER_MS = 180;
-const REVEAL_MS = 700;
-const ARRIVAL_MS = 1200;
+const COVER_MS = 480;
+const REVEAL_MS = 1150;
+const ARRIVAL_MS = 1600;
 
 // Next's Cache Components can keep a previous route mounted in a hidden
 // Activity boundary. Querying by id alone can therefore return an invisible

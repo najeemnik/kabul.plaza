@@ -15,6 +15,7 @@ export interface Project {
   image: string;
   gallery: string[];
   map: { x: number; y: number };
+  coordinates?: { latitude: number; longitude: number } | null;
   deed: Record<Lang, string>;
   tagline: Record<Lang, string>;
 }

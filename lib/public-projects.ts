@@ -56,6 +56,8 @@ export async function getPublicProjects(): Promise<Project[]> {
         image: cover || gallery[0],
         gallery: cover ? [cover, ...gallery.filter((url) => url !== cover)] : gallery,
         map: { x: row.mapX, y: row.mapY },
+        coordinates: row.latitude !== null && row.longitude !== null
+          ? { latitude: row.latitude, longitude: row.longitude } : null,
         deed:
           row.deed.fa || row.deed.en || row.deed.ps
             ? row.deed

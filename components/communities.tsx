@@ -1,6 +1,7 @@
 "use client";
 
 import { SectionBackground } from "./section-background";
+import { RealMap } from "./real-map";
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
@@ -128,8 +129,12 @@ export function Communities() {
     });
   }, [filter, query, projectList]);
 
-  const mapProject =
-    filtered.find((project) => project.id === selectedProject?.id) ?? filtered[0] ?? null;
+  const mappedProjects = useMemo(() => filtered.filter((project) => project.coordinates), [filtered]);
+  const mapProject = mappedProjects.find((project) => project.id === selectedProject?.id) ?? mappedProjects[0] ?? null;
+  const mapPoints = useMemo(() => mappedProjects.map((project) => ({
+    id: project.id, latitude: project.coordinates!.latitude, longitude: project.coordinates!.longitude,
+    label: project.name[lang], price: formatMoney(project.pricePerSqm),
+  })), [mappedProjects, lang, formatMoney]);
 
   const filters: { id: Filter; label: string }[] = [
     { id: "all", label: t("communities.filterAll") },
@@ -217,88 +222,13 @@ export function Communities() {
                   </span>
                 </div>
                 <div className="relative aspect-[4/3] w-full bg-[#F3F6F2]">
-                  <svg
-                    viewBox="0 0 800 600"
-                    className="absolute inset-0 h-full w-full"
-                    preserveAspectRatio="none"
-                    aria-hidden
-                  >
-                    <rect width="800" height="600" fill="#F3F6F2" />
-                    <path
-                      d="M-20 470 C 140 420, 220 520, 380 470 S 640 400, 840 450 L 840 640 L -20 640 Z"
-                      fill="#DCEBE4"
-                    />
-                    <path
-                      d="M-30 130 C 160 90, 250 170, 420 120 S 660 80, 850 140"
-                      stroke="#D8E8EE"
-                      strokeWidth="34"
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M-30 130 C 160 90, 250 170, 420 120 S 660 80, 850 140"
-                      stroke="#EAF3F6"
-                      strokeWidth="20"
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                    <g stroke="#FFFFFF" strokeWidth="16" strokeLinecap="round">
-                      <path d="M70 520 L 720 90" />
-                      <path d="M40 260 L 770 300" />
-                      <path d="M250 30 L 270 570" />
-                      <path d="M560 40 L 540 560" />
-                    </g>
-                    <g stroke="#E6E4DD" strokeWidth="2" strokeDasharray="6 10" strokeLinecap="round">
-                      <path d="M70 520 L 720 90" />
-                      <path d="M40 260 L 770 300" />
-                      <path d="M250 30 L 270 570" />
-                      <path d="M560 40 L 540 560" />
-                    </g>
-                    <g fill="#E4EDE6">
-                      <rect x="80" y="70" width="150" height="100" rx="26" />
-                      <rect x="590" y="370" width="160" height="120" rx="30" />
-                      <rect x="80" y="350" width="130" height="80" rx="24" />
-                    </g>
-                    <g fill="#C6D8D2">
-                      <circle cx="120" cy="110" r="10" />
-                      <circle cx="160" cy="130" r="8" />
-                      <circle cx="640" cy="420" r="10" />
-                      <circle cx="690" cy="450" r="8" />
-                      <circle cx="120" cy="390" r="8" />
-                    </g>
-                  </svg>
-
-                  {filtered.map((project) => {
-                    const active = mapProject?.id === project.id;
-                    return (
-                      <button
-                        key={project.id}
-                        type="button"
-                        onClick={() => selectProject(project.id)}
-                        className={cn(
-                          "kp-pin absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border px-3 py-1.5 text-[11px] font-bold shadow-md nums-latin",
-                          active
-                            ? "border-slate-brand bg-slate-brand text-white"
-                            : "border-white bg-white text-slate-brand hover:border-sage-brand",
-                        )}
-                        style={{ left: `${project.map.x}%`, top: `${project.map.y}%` }}
-                        aria-label={`${project.name[lang]} — ${formatMoney(project.pricePerSqm)} ${t("communities.perSqm")}`}
-                        aria-pressed={active}
-                      >
-                        {formatMoney(project.pricePerSqm)}
-                        <span
-                          className={cn(
-                            "absolute start-1/2 top-full h-2.5 w-2.5 -translate-x-1/2 -translate-y-1 rotate-45 border-b border-e",
-                            active ? "border-slate-brand bg-slate-brand" : "border-white bg-white",
-                          )}
-                          aria-hidden
-                        />
-                      </button>
-                    );
-                  })}
-
+                  <RealMap points={mapPoints} selectedId={mapProject?.id} onSelect={(id) => selectProject(id)}
+                    label={t("communities.mapTitle")}
+                    errorMessage={lang === "fa" ? "نقشه فعلاً بارگذاری نشد؛ اتصال اینترنت را بررسی کنید." : lang === "ps" ? "نقشه اوس نه پورته کېږي؛ انټرنېټ وګورئ." : "Map tiles could not load; check your connection."} />
+                </div>
+                {mappedProjects.length === 0 && <p className="px-5 py-3 text-xs text-ink-secondary">{lang === "fa" ? "برای پروژه‌های نمایش‌داده‌شده هنوز مختصات ثبت نشده است." : lang === "ps" ? "د ښودل شویو پروژو لپاره موقعیت لا نه دی ثبت شوی." : "No coordinates are available for the displayed projects yet."}</p>}
                   {mapProject ? (
-                    <div className="absolute inset-x-3 bottom-3 z-20 md:inset-x-auto md:start-4 md:w-72">
+                    <div className="p-3">
                       <div className="rounded-2xl border border-white/70 bg-white/95 p-4 shadow-[0_18px_44px_-20px_rgba(30,41,59,0.35)] backdrop-blur">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -333,7 +263,6 @@ export function Communities() {
                       </div>
                     </div>
                   ) : null}
-                </div>
               </div>
             </div>
           </Reveal>

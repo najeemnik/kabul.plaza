@@ -969,6 +969,7 @@ async function main() {
     const html = await home.text();
     assert.match(html, /<html lang="en" dir="ltr"/);
     assert.ok(html.includes("kabul-plaza-mark-512.webp"));
+    assert.ok(html.includes("Project TEST-001"), "Homepage must use published database projects, not fallback data");
     assert.ok(html.includes("document.documentElement.dataset.theme"));
 
     const about = await fetch(`${base}/about`);
@@ -991,6 +992,7 @@ async function main() {
     assert.ok(testProject);
     assert.equal(testProject.locationVerified, undefined);
     assert.equal(testProject.map.x, 45);
+    assert.deepEqual(testProject.coordinates, { latitude: 34.5553, longitude: 69.2075 });
   });
 }
 

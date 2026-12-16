@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 @import "@fontsource/manrope/400.css";
 @import "@fontsource/manrope/500.css";
 @import "@fontsource/manrope/600.css";
@@ -663,25 +664,25 @@ html[dir="ltr"] .kp-drawer {
     radial-gradient(circle at 50% 45%, var(--sage-tint) 0, transparent 42%),
     var(--canvas);
   transition:
-    opacity 0.7s cubic-bezier(0.37, 0, 0.16, 1),
-    visibility 0s linear 0.7s;
+    opacity 1.15s cubic-bezier(0.37, 0, 0.16, 1),
+    visibility 0s linear 1.15s;
 }
 .kp-page-transition.is-cover {
   visibility: visible;
   pointer-events: auto;
   opacity: 1;
-  transition: opacity 0.18s cubic-bezier(0.37, 0, 0.16, 1);
+  transition: opacity 0.48s cubic-bezier(0.37, 0, 0.16, 1);
 }
 .kp-page-transition.is-reveal {
   visibility: visible;
   pointer-events: none;
   opacity: 0;
   transition:
-    opacity 0.7s cubic-bezier(0.37, 0, 0.16, 1),
-    visibility 0s linear 0.7s;
+    opacity 1.15s cubic-bezier(0.37, 0, 0.16, 1),
+    visibility 0s linear 1.15s;
 }
 .kp-section-arrival {
-  animation: kp-section-arrival 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: kp-section-arrival 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }
 @keyframes kp-section-arrival {
@@ -2224,3 +2225,114 @@ html[data-theme="dark"] .kp-language-dropdown.kp-dropdown.kp-liquid-glass { back
   .kp-header-actions { gap:.1rem; }
   .kp-header-actions .kp-liquid-icon-button { flex-basis:2.25rem; width:2.25rem; min-width:2.25rem; height:2.25rem; }
 }
+
+/* Compact mobile navigation: one expandable section at a time. */
+@media (max-width:767px) {
+  .kp-mobile-panel {
+    position:absolute; top:max(.75rem, env(safe-area-inset-top)); right:.75rem; bottom:auto; left:auto;
+    display:flex; flex-direction:column; width:min(340px, calc(100vw - 1.5rem));
+    max-height:min(680px, calc(100dvh - 1.5rem)); overflow:hidden;
+    border:1px solid color-mix(in srgb, var(--card-border) 85%, transparent); border-radius:1.35rem;
+    background:var(--canvas); box-shadow:0 24px 70px rgba(0,0,0,.32);
+    animation-name:kp-drawer-in-ltr; animation-duration:280ms;
+  }
+  html[dir="rtl"] .kp-mobile-panel { animation-name:kp-drawer-in-ltr; }
+  .kp-mobile-panel__header { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.8rem 1rem; border-bottom:1px solid var(--card-border); }
+  .kp-mobile-brand { display:flex; align-items:center; gap:.6rem; min-width:0; }
+  .kp-mobile-close { display:grid; place-items:center; flex:0 0 2.5rem; width:2.5rem; height:2.5rem; border:1px solid var(--card-border); border-radius:50%; color:var(--ink-secondary); background:var(--card); }
+  .kp-mobile-panel__body { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:.6rem .75rem; }
+  .kp-mobile-nav { display:flex; flex-direction:column; gap:.12rem; }
+  .kp-mobile-nav__trigger { display:flex; align-items:center; gap:.65rem; width:100%; min-height:2.75rem; padding:.35rem .55rem; border:0; border-radius:.8rem; text-align:start; color:var(--slate); font-size:.79rem; font-weight:650; }
+  .kp-mobile-nav__trigger:hover, .kp-mobile-nav__trigger[aria-expanded="true"] { background:var(--sage-tint); }
+  .kp-mobile-nav__icon { display:grid; place-items:center; flex:0 0 2rem; width:2rem; height:2rem; border-radius:.65rem; background:var(--sage-tint); color:var(--sage); }
+  .kp-mobile-nav__icon svg { width:1rem; height:1rem; stroke-width:1.6; }
+  .kp-mobile-nav__label { flex:1; min-width:0; line-height:1.4; }
+  .kp-mobile-nav__chevron { width:1rem; height:1rem; flex:0 0 auto; color:var(--ink-muted); transition:transform 180ms ease; }
+  .kp-mobile-nav__chevron.is-open { transform:rotate(180deg); }
+  .kp-mobile-nav__submenu { display:flex; flex-direction:column; gap:.1rem; margin:.1rem 0 .4rem; padding-inline-start:2.55rem; }
+  .kp-mobile-nav__link { display:flex; align-items:center; gap:.55rem; width:100%; min-height:2.5rem; padding:.4rem .6rem; border-radius:.65rem; text-align:start; font-size:.75rem; line-height:1.45; color:var(--ink-secondary); }
+  .kp-mobile-nav__link:hover, .kp-mobile-nav__link:focus-visible { background:var(--sage-tint); color:var(--sage-dark); }
+  .kp-mobile-nav__details { padding:.5rem .6rem; color:var(--ink-muted); font-size:.66rem; line-height:1.6; }
+  .kp-mobile-nav__details p + p { margin-top:.35rem; }
+  .kp-mobile-theme { display:flex; align-items:center; justify-content:space-between; margin:.6rem .15rem 0; padding:.45rem .55rem 0; border-top:1px solid var(--card-border); color:var(--ink-secondary); font-size:.74rem; font-weight:600; }
+  .kp-mobile-panel__footer { flex:0 0 auto; padding:.65rem 1rem max(.75rem, env(safe-area-inset-bottom)); border-top:1px solid var(--card-border); }
+  .kp-mobile-phone { display:flex; justify-content:center; align-items:center; gap:.4rem; margin-top:.55rem; color:var(--sage); font-size:.73rem; font-weight:700; }
+  .kp-mobile-hours { margin-top:.25rem; text-align:center; color:var(--ink-muted); font-size:.62rem; }
+  .kp-mobile-panel button:focus-visible, .kp-mobile-panel a:focus-visible { outline:2px solid var(--sage); outline-offset:2px; }
+}
+@media (max-width:767px) and (prefers-reduced-motion:reduce) {
+  .kp-mobile-panel, .kp-drawer-backdrop { animation:none; }
+  .kp-mobile-nav__chevron { transition:none; }
+}
+
+/* Mobile-only proportional type/spacing scale: keep browser accessibility
+   zoom intact and leave the public desktop and the admin panel unchanged. */
+@media (max-width:767px) {
+  html:has(.kp-site-header) { font-size:82%; }
+  .kp-site-header { top:10.4px; margin:10.4px clamp(12px, 2.4vw, 40px) 0; }
+  .kp-site-header > .kp-container { padding-inline:20px; }
+  .kp-header-layout { min-height:67.2px; }
+  .kp-header-brand { padding-top:13.6px; padding-bottom:6.4px; }
+  .kp-header-brand > a > span:first-child { width:40px; height:40px; }
+  .kp-header-clock-row { display:none; }
+  .kp-mobile-panel {
+    width:min(360px, calc(100vw - 1.5rem));
+    background:#f8f6f1; border-color:#dcd8cf; color:#1b2233;
+  }
+  html[data-theme="dark"] .kp-mobile-panel { background:#f8f6f1; }
+  .kp-mobile-panel__header, .kp-mobile-panel__footer { border-color:#e4dfd6; }
+  .kp-mobile-brand .font-display, .kp-mobile-nav__trigger { color:#171c35; }
+  .kp-mobile-close { background:#fff; border-color:#dcd8cf; color:#51596a; }
+  .kp-mobile-nav__trigger { min-height:40px; font-size:12px; }
+  .kp-mobile-nav__icon { background:#e6efe9; color:#2f5d50; }
+  .kp-mobile-nav__trigger:hover, .kp-mobile-nav__trigger[aria-expanded="true"] { background:#e6efe9; }
+  .kp-mobile-nav__chevron { color:#5f6672; }
+  .kp-mobile-nav__link { color:#51596a; font-size:11px; }
+  .kp-mobile-nav__link:hover, .kp-mobile-nav__link:focus-visible { background:#e6efe9; color:#204438; }
+  .kp-mobile-nav__details, .kp-mobile-hours { color:#5f6672; }
+  .kp-mobile-theme { border-color:#e4dfd6; color:#51596a; font-size:11px; }
+  .kp-mobile-panel__footer > button { background:#2f5d50; color:#fff; }
+  .kp-mobile-phone { color:#2f5d50; }
+  .kp-theme-mini { display:grid; place-items:center; width:48px; height:40px; flex:0 0 48px; border:0; border-radius:999px; background:transparent; }
+  .kp-theme-mini__track { position:relative; display:block; width:40px; height:23px; border:1px solid rgba(255,255,255,.35); border-radius:999px; background:#d5e3e9; }
+  .kp-theme-mini[data-state="night"] .kp-theme-mini__track { background:#42616e; }
+  .kp-theme-mini__sun, .kp-theme-mini__moon { position:absolute; top:4px; width:13px; height:13px; stroke-width:1.6; }
+  .kp-theme-mini__sun { left:4px; color:#a97d30; }
+  .kp-theme-mini__moon { right:4px; color:#d9e8ed; }
+  .kp-theme-mini__knob { position:absolute; top:2px; left:2px; width:17px; height:17px; border-radius:50%; background:white; box-shadow:0 1px 3px rgba(0,0,0,.24); transform:translateX(0); transition:transform 180ms ease; }
+  .kp-theme-mini[data-state="night"] .kp-theme-mini__knob { transform:translateX(17px); }
+}
+@media (max-width:360px) { .kp-site-header > .kp-container { padding-inline:12px; } }
+@media (max-width:767px) and (prefers-reduced-motion:reduce) { .kp-theme-mini__knob { transition:none; } }
+
+/* One compact mobile header row, with a separate analogue Kabul clock. */
+.kp-mobile-clock { display:none; }
+@media (max-width:767px) {
+  .kp-site-header { margin-inline:clamp(14px, 3vw, 40px); }
+  .kp-header-layout { min-height:56px; }
+  .kp-header-brand { padding-block:8px; }
+  .kp-mobile-clock { display:flex; flex:1 1 32px; min-width:32px; justify-content:center; align-items:center; }
+  .kp-mobile-clock__dial { position:relative; display:block; flex:none; width:33px; height:33px; border:1px solid #b88732; border-radius:50%; background:#f8f6f1; box-shadow:inset 0 0 0 2px #fff, 0 2px 6px rgba(32,68,56,.12); }
+  .kp-mobile-clock__marks { position:absolute; inset:4px; border-radius:50%; background:repeating-conic-gradient(#b88732 0deg 2deg, transparent 2deg 30deg); mask:radial-gradient(transparent 60%, #000 62%); -webkit-mask:radial-gradient(transparent 60%, #000 62%); }
+  .kp-mobile-clock__hand { position:absolute; left:50%; bottom:50%; transform-origin:50% 100%; border-radius:3px; background:#204438; }
+  .kp-mobile-clock__hand--hour { width:2px; height:7px; }
+  .kp-mobile-clock__hand--minute { width:1.5px; height:10px; }
+  .kp-mobile-clock__hand--second { width:1px; height:10px; background:#b88732; }
+  .kp-mobile-clock__pin { position:absolute; width:4px; height:4px; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:50%; background:#b88732; }
+}
+
+/* Service content enters gently without slowing unrelated components. */
+@media (prefers-reduced-motion: no-preference) {
+  .kp-services-reveal .kp-fade-up {
+    transition-duration:1.55s, 1.8s, 1.45s, 1.8s;
+    transition-timing-function:cubic-bezier(.22, 1, .36, 1);
+  }
+}
+
+/* Leaflet is contained beneath site overlays and uses the site's pin styling. */
+.kp-real-map { position:relative; z-index:0; width:100%; height:100%; min-height:260px; background:#e9eee8; direction:ltr; }
+.kp-real-map .leaflet-control-attribution { font-size:10px; }
+.kp-map-price { display:block; white-space:nowrap; border:1px solid white; border-radius:999px; padding:6px 11px; background:white; color:#171c35; font:700 11px Manrope,sans-serif; box-shadow:0 2px 9px #0003; }
+.kp-map-price.is-active { background:#204438; border-color:#204438; color:white; }
+.kp-map-marker { display:flex; align-items:center; justify-content:center; background:transparent; border:0; }
+.kp-map-pick { background:#2f5d50; border:3px solid white; border-radius:50%; box-shadow:0 2px 8px #0006; }

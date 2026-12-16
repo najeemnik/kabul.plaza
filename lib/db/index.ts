@@ -10,8 +10,13 @@ import * as schema from "./schema";
 type DB = ReturnType<typeof drizzleNodePg<typeof schema>>;
 export type DatabaseProvider = "postgresql" | "pglite";
 
-let dbPromise: Promise<DB> | null = null;
-let closeConnection: (() => Promise<void>) | null = null;
+// Next can bundle routes and server components separately. Share the embedded
+// database handle across those bundles so PGlite is not opened twice in one
+// process (which otherwise makes public pages fall back to sample projects).
+const globalDb = globalThis as typeof globalThis & {
+  __kpDatabase?: { promise: Promise<DB> | null; close: (() => Promise<void>) | null };
+};
+const state = globalDb.__kpDatabase ??= { promise: null, close: null };
 
 export const MIGRATIONS_FOLDER = path.join(process.cwd(), "lib/db/migrations");
 
@@ -32,7 +37,7 @@ async function init(): Promise<DB> {
       await migrateNodePg(db, { migrationsFolder: MIGRATIONS_FOLDER });
     }
 
-    closeConnection = async () => {
+    state.close = async () => {
       await pool.end();
     };
     return db as unknown as DB;
@@ -47,7 +52,7 @@ async function init(): Promise<DB> {
     await migratePglite(db, { migrationsFolder: MIGRATIONS_FOLDER });
   }
 
-  closeConnection = async () => {
+  state.close = async () => {
     await client.close();
   };
   return db as unknown as DB;
@@ -58,19 +63,19 @@ export function getDatabaseProvider(): DatabaseProvider {
 }
 
 export function getDb(): Promise<DB> {
-  if (!dbPromise) {
-    dbPromise = init().catch((error) => {
-      dbPromise = null;
+  if (!state.promise) {
+    state.promise = init().catch((error) => {
+      state.promise = null;
       throw error;
     });
   }
-  return dbPromise;
+  return state.promise;
 }
 
 export async function closeDb(): Promise<void> {
-  if (closeConnection) await closeConnection();
-  closeConnection = null;
-  dbPromise = null;
+  if (state.close) await state.close();
+  state.close = null;
+  state.promise = null;
 }
 
 export { schema };

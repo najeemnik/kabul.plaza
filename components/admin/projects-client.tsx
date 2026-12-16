@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { RealMap } from "@/components/real-map";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
@@ -499,17 +500,20 @@ export function ProjectsClient() {
             <legend className="px-2 text-xs font-bold text-slate-brand">{t("projects.coordinates")}</legend>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Field label={t("projects.latitude")}>
-                <Input type="number" step="any" min={-90} max={90} value={form.latitude} onChange={(event) => setForm({ ...form, latitude: event.target.value })} dir="ltr" />
+                <Input type="number" step="any" min={-90} max={90} value={form.latitude} onChange={(event) => setForm({ ...form, latitude: event.target.value, locationVerified: false })} dir="ltr" />
               </Field>
               <Field label={t("projects.longitude")}>
-                <Input type="number" step="any" min={-180} max={180} value={form.longitude} onChange={(event) => setForm({ ...form, longitude: event.target.value })} dir="ltr" />
+                <Input type="number" step="any" min={-180} max={180} value={form.longitude} onChange={(event) => setForm({ ...form, longitude: event.target.value, locationVerified: false })} dir="ltr" />
               </Field>
-              <Field label={t("projects.mapX")}>
-                <Input type="number" min={0} max={100} value={form.mapX} onChange={(event) => setForm({ ...form, mapX: event.target.value })} dir="ltr" />
-              </Field>
-              <Field label={t("projects.mapY")}>
-                <Input type="number" min={0} max={100} value={form.mapY} onChange={(event) => setForm({ ...form, mapY: event.target.value })} dir="ltr" />
-              </Field>
+            </div>
+            <p className="mt-3 text-xs leading-6 text-ink-secondary">{locale === "fa" ? "روی نقشه محل پروژه را انتخاب کنید یا مختصات را دستی بنویسید. پس از ذخیره و انتشار، پین در نقشهٔ سایت دیده می‌شود. پیش از انتشار، موقعیت را بررسی کنید." : locale === "ps" ? "د پروژې ځای په نقشه کې وټاکئ یا مختصات ولیکئ. له خوندي کولو او خپرولو وروسته نښه په ویبپاڼه کې ښکاري. ځای له خپرولو مخکې تایید کړئ." : "Choose the project location on the map or enter coordinates manually. After saving and publishing, the pin appears on the website. Check the location before publishing."}</p>
+            <div className="mt-3 h-64 overflow-hidden rounded-xl border border-card-border">
+              <RealMap
+                points={form.latitude !== "" && form.longitude !== "" && Number.isFinite(Number(form.latitude)) && Number.isFinite(Number(form.longitude)) && Math.abs(Number(form.latitude)) <= 90 && Math.abs(Number(form.longitude)) <= 180 ? [{ id: "location", latitude: Number(form.latitude), longitude: Number(form.longitude), label: t("projects.coordinates"), price: "" }] : []}
+                onPick={(latitude, longitude) => setForm((current) => ({ ...current, latitude: latitude.toFixed(6), longitude: longitude.toFixed(6), locationVerified: false }))}
+                label={t("projects.coordinates")}
+                errorMessage={locale === "fa" ? "نقشه بارگذاری نشد؛ می‌توانید مختصات را دستی وارد کنید." : locale === "ps" ? "نقشه نه ښکاري؛ مختصات په لاسي ډول ولیکئ." : "Map tiles could not load; you can enter coordinates manually."}
+              />
             </div>
             <div className="mt-4 flex flex-wrap gap-5">
               <Checkbox label={t("projects.verified")} checked={form.locationVerified} onChange={(locationVerified) => setForm({ ...form, locationVerified })} />
