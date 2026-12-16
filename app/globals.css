@@ -121,7 +121,7 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font-family: "Vazirmatn", "Manrope", sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color 1.15s ease, color 1.15s ease;
 }
 
@@ -2312,12 +2312,12 @@ html[data-theme="dark"] .kp-language-dropdown.kp-dropdown.kp-liquid-glass { back
   .kp-header-layout { min-height:56px; }
   .kp-header-brand { padding-block:8px; }
   .kp-mobile-clock { display:flex; flex:1 1 32px; min-width:32px; justify-content:center; align-items:center; }
-  .kp-mobile-clock__dial { position:relative; display:block; flex:none; width:33px; height:33px; border:1px solid #b88732; border-radius:50%; background:#f8f6f1; box-shadow:inset 0 0 0 2px #fff, 0 2px 6px rgba(32,68,56,.12); }
+  .kp-mobile-clock__dial { position:relative; display:block; flex:none; width:37px; height:37px; border:1px solid #b88732; border-radius:50%; background:#f8f6f1; box-shadow:inset 0 0 0 2px #fff, 0 2px 6px rgba(32,68,56,.12); }
   .kp-mobile-clock__marks { position:absolute; inset:4px; border-radius:50%; background:repeating-conic-gradient(#b88732 0deg 2deg, transparent 2deg 30deg); mask:radial-gradient(transparent 60%, #000 62%); -webkit-mask:radial-gradient(transparent 60%, #000 62%); }
   .kp-mobile-clock__hand { position:absolute; left:50%; bottom:50%; transform-origin:50% 100%; border-radius:3px; background:#204438; }
-  .kp-mobile-clock__hand--hour { width:2px; height:7px; }
-  .kp-mobile-clock__hand--minute { width:1.5px; height:10px; }
-  .kp-mobile-clock__hand--second { width:1px; height:10px; background:#b88732; }
+  .kp-mobile-clock__hand--hour { width:2px; height:8px; }
+  .kp-mobile-clock__hand--minute { width:1.5px; height:12px; }
+  .kp-mobile-clock__hand--second { width:1px; height:12px; background:#b88732; }
   .kp-mobile-clock__pin { position:absolute; width:4px; height:4px; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:50%; background:#b88732; }
 }
 
@@ -2336,3 +2336,15 @@ html[data-theme="dark"] .kp-language-dropdown.kp-dropdown.kp-liquid-glass { back
 .kp-map-price.is-active { background:#204438; border-color:#204438; color:white; }
 .kp-map-marker { display:flex; align-items:center; justify-content:center; background:transparent; border:0; }
 .kp-map-pick { background:#2f5d50; border:3px solid white; border-radius:50%; box-shadow:0 2px 8px #0006; }
+
+/* Each section scrolls naturally until its bottom is visible, then holds while
+   the next section comes up over it. No scroll-jacking or forced snap. */
+@supports (overflow: clip) {
+  @media (prefers-reduced-motion: no-preference) {
+    .kp-layered-main > .kp-stack-section {
+      position:sticky;
+      top:var(--kp-stack-top, 0px);
+      z-index:var(--kp-stack-order, 1);
+    }
+  }
+}

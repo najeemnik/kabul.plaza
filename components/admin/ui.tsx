@@ -3,6 +3,10 @@
 import {
   useEffect,
   useId,
+  Children,
+  cloneElement,
+  isValidElement,
+  type ReactElement,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -85,13 +89,31 @@ export function Field({
   children: ReactNode;
   className?: string;
 }) {
+  const generatedId = useId();
+  let targetId = htmlFor;
+  // Existing callers often supply a single input without an id. Associate its
+  // visible label automatically, including inputs inside a simple wrapper.
+  const attachLabel = (nodes: ReactNode): ReactNode => Children.map(nodes, (node) => {
+    if (!isValidElement(node) || targetId) return node;
+    const element = node as ReactElement<{ id?: string; children?: ReactNode }>;
+    if (element.type === Input || element.type === Select || element.type === Textarea ||
+        element.type === "input" || element.type === "select" || element.type === "textarea") {
+      targetId = element.props.id || generatedId;
+      return cloneElement(element, { id: targetId });
+    }
+    if (typeof element.type === "string" && element.props.children) {
+      return cloneElement(element, { children: attachLabel(element.props.children) });
+    }
+    return node;
+  });
+  const content = htmlFor ? children : attachLabel(children);
   return (
     <div className={className}>
-      <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-semibold text-ink-secondary">
+      <label htmlFor={targetId} className="mb-1.5 block text-xs font-semibold text-ink-secondary">
         {label}
         {required ? <span className="ms-1 text-[#B45309]">*</span> : null}
       </label>
-      {children}
+      {content}
       {hint ? <p className="mt-1.5 text-[11px] leading-5 text-ink-muted">{hint}</p> : null}
     </div>
   );

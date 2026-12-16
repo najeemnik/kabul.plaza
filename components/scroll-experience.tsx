@@ -78,6 +78,80 @@ function PublicSmoothScroll() {
   return null;
 }
 
+/** Sections remain in normal document flow. Once their bottom reaches the
+ * viewport they briefly stay in place while the next section rises over them.
+ * Tall sections therefore remain fully scrollable, even with dynamic content. */
+function LayeredSections() {
+  const pathname = usePathname();
+  useEffect(() => {
+    const main = document.querySelector<HTMLElement>(".kp-layered-main");
+    if (!main) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let sections: HTMLElement[] = [];
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      for (const section of sections) {
+        const top = Math.min(0, window.innerHeight - section.offsetHeight);
+        section.style.setProperty("--kp-stack-top", `${top}px`);
+      }
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const resize = new ResizeObserver(schedule);
+    const collect = () => {
+      resize.disconnect();
+      for (const node of sections) { node.classList.remove("kp-stack-section"); node.style.removeProperty("--kp-stack-top"); node.style.removeProperty("--kp-stack-order"); }
+      sections = motion.matches ? [] : Array.from(main.querySelectorAll<HTMLElement>(":scope > section"));
+      sections.forEach((node, index) => {
+        node.classList.add("kp-stack-section");
+        node.style.setProperty("--kp-stack-order", String(index + 1));
+        resize.observe(node);
+      });
+      schedule();
+    };
+    // Native focus scrolling can use a pinned section's visual position rather
+    // than its position in the document. Restore the real position when a
+    // keyboard-focused control is offscreen or covered by a later section.
+    let focusFrame = 0;
+    const onFocus = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || !target.matches('a[href], button, input, select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])')) return;
+      const section = target.closest<HTMLElement>(".kp-stack-section");
+      if (!section || !main.contains(section)) return;
+      cancelAnimationFrame(focusFrame);
+      focusFrame = requestAnimationFrame(() => {
+        if (document.activeElement !== target || !target.isConnected) return;
+        const rect = target.getBoundingClientRect();
+        const x = Math.max(0, Math.min(innerWidth - 1, rect.left + rect.width / 2));
+        const y = Math.max(0, Math.min(innerHeight - 1, rect.top + rect.height / 2));
+        const hit = document.elementFromPoint(x, y);
+        if (rect.top >= 0 && rect.bottom <= innerHeight && hit && (target.contains(hit) || hit.contains(target))) return;
+        let top = main.getBoundingClientRect().top + window.scrollY;
+        for (const sibling of Array.from(main.children)) {
+          if (sibling === section) break;
+          if (sibling instanceof HTMLElement) top += sibling.getBoundingClientRect().height;
+        }
+        top += rect.top - section.getBoundingClientRect().top - innerHeight / 2 + rect.height / 2;
+        const jump = new CustomEvent<InstantScrollDetail>(INSTANT_SCROLL_EVENT, { detail: { top }, cancelable: true });
+        if (window.dispatchEvent(jump)) window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+      });
+    };
+    const children = new MutationObserver(collect);
+    children.observe(main, { childList: true });
+    document.addEventListener("focusin", onFocus);
+    motion.addEventListener("change", collect);
+    window.addEventListener("resize", schedule);
+    collect();
+    return () => {
+      children.disconnect(); resize.disconnect(); motion.removeEventListener("change", collect); window.removeEventListener("resize", schedule);
+      document.removeEventListener("focusin", onFocus);
+      cancelAnimationFrame(focusFrame); cancelAnimationFrame(frame);
+      for (const node of sections) { node.classList.remove("kp-stack-section"); node.style.removeProperty("--kp-stack-top"); node.style.removeProperty("--kp-stack-order"); }
+    };
+  }, [pathname]);
+  return null;
+}
+
 /**
  * One shared, read-only measurement pass drives the cinematic layer:
  * hero depth/fade, restrained media parallax and reading progress. It writes
@@ -201,6 +275,7 @@ export function ScrollExperience() {
   return (
     <>
       <PublicSmoothScroll />
+      <LayeredSections />
       <ScrollScene />
     </>
   );

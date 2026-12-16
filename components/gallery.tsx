@@ -4,6 +4,7 @@ import { SectionBackground } from "./section-background";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import { createPortal } from "react-dom";
 import {
   ChevronLeft,
   ChevronRight,
@@ -132,7 +133,7 @@ export function Gallery() {
   ];
 
   return (
-    <section id="gallery" className="kp-section-with-background py-20 md:py-28" aria-labelledby="gallery-title" tabIndex={-1}>
+    <section id="gallery" className="kp-section-with-background bg-canvas py-20 md:py-28" aria-labelledby="gallery-title" tabIndex={-1}>
       <SectionBackground section="gallery" />
       <div className="kp-container">
         <Reveal>
@@ -167,7 +168,8 @@ export function Gallery() {
               {videoPlaying ? (
                 <iframe className="absolute inset-0 h-full w-full" src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0${sampleVideo ? "&end=7" : ""}`} title={lang === "fa" ? "ویدیوی کابل پلازا" : lang === "ps" ? "د کابل پلازا ویډیو" : "Kabul Plaza video"} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
               ) : (
-                <button type="button" onClick={() => setVideoPlaying(true)} className="group absolute inset-0 flex w-full flex-col items-center justify-center gap-4 text-white" aria-label={lang === "fa" ? "پخش ویدیو" : lang === "ps" ? "ویډیو پیل کړئ" : "Play video"}>
+                <button type="button" onClick={() => setVideoPlaying(true)} className="group absolute inset-0 flex w-full flex-col items-center justify-center gap-4 text-white">
+                  <span className="sr-only">{lang === "fa" ? "پخش ویدیو: " : lang === "ps" ? "ویډیو پیل کړئ: " : "Play video: "}</span>
                   <Image src={sourceItems[0]?.src ?? "/images/hero-tower.jpg"} alt="" fill sizes="(max-width: 1280px) 100vw, 1280px" className="object-cover" />
                   <span className="absolute inset-0 bg-slate-950/45" />
                   <span className="relative grid h-20 w-20 place-items-center rounded-full border border-white/70 bg-black/35 backdrop-blur-md transition-transform group-hover:scale-105"><Play fill="currentColor" className="ms-1 h-8 w-8" /></span>
@@ -288,7 +290,7 @@ export function Gallery() {
         </Reveal>
       </div>
 
-      {lightbox && current ? (
+      {lightbox && current ? createPortal(
         <div
           className="kp-lightbox fixed inset-0 z-[100] flex flex-col bg-[#F4F3EE]/97 p-4 backdrop-blur-md md:p-8"
           role="dialog"
@@ -343,7 +345,7 @@ export function Gallery() {
           <p className="mx-auto max-w-3xl pb-2 text-center text-xs leading-6 text-ink-secondary md:text-sm">
             {current?.caption ?? ""}
           </p>
-        </div>
+        </div>, document.body
       ) : null}
     </section>
   );

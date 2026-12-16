@@ -36,7 +36,7 @@ export default async function Home() {
       <UIProvider initialProjects={publicProjects}>
         <SiteContentProvider>
           <Header />
-          <main id="main" tabIndex={-1} className="flex-1">
+          <main id="main" tabIndex={-1} className="kp-layered-main flex-1">
             <Hero />
             <About />
             <ServicesOverview />

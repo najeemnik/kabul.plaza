@@ -145,7 +145,7 @@ export function Communities() {
   ];
 
   return (
-    <section id="communities" className="kp-section-with-background py-20 md:py-28" aria-labelledby="communities-title">
+    <section id="communities" className="kp-section-with-background bg-canvas py-20 md:py-28" aria-labelledby="communities-title">
       <SectionBackground section="communities" />
       <div className="kp-container">
         <Reveal>

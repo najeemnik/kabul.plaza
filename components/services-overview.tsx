@@ -14,7 +14,7 @@ export function ServicesOverview() {
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
 
   return (
-    <section className="kp-services-reveal py-20 md:py-28" aria-labelledby="services-overview-title">
+    <section className="kp-services-reveal bg-canvas py-20 md:py-28" aria-labelledby="services-overview-title">
       <div className="kp-container">
         <Reveal>
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">

@@ -13,7 +13,7 @@ import {
 import { formatNumber } from "@/data/projects";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui-context";
-import { useSiteContact } from "@/lib/site-content";
+import { useSiteContact, whatsappHref } from "@/lib/site-content";
 import { Reveal, SectionHeading, buttonClasses, cn } from "./ui";
 
 function RangeField({
@@ -74,7 +74,7 @@ function RangeField({
 
 export function FloorSelector() {
   const { t, lang } = useI18n();
-  const { formatMoney } = useSiteContact();
+  const { formatMoney, whatsapp, phone } = useSiteContact();
   const { projectList, selectedProject, selectProject } = useUI();
   const [floorByProject, setFloorByProject] = useState<Record<string, number>>({});
   const [area, setArea] = useState(120);
@@ -103,6 +103,23 @@ export function FloorSelector() {
     );
   }
 
+  if (availableFloors.length === 0) {
+    return (
+      <section id="residence-selector" className="bg-sage-surface py-20 md:py-28" aria-labelledby="floor-title" tabIndex={-1}>
+        <div className="kp-container">
+          <Reveal><SectionHeading eyebrow={t("floor.eyebrow")} title={t("floor.title")} subtitle={t("floor.subtitle")} titleId="floor-title" /></Reveal>
+          <div className="mt-10 rounded-3xl border border-card-border bg-white p-6 md:p-8">
+            <label htmlFor="community-select" className="text-xs font-semibold text-ink-secondary">{t("floor.selectCommunity")}</label>
+            <select id="community-select" value={selectedProject.id} onChange={(event) => selectProject(event.target.value)} className="mt-2 block max-w-full rounded-full border border-card-border bg-panel px-4 py-2.5 text-sm font-semibold text-slate-brand sm:ms-3 sm:mt-0 sm:inline-block">
+              {projectList.map((project) => <option key={project.id} value={project.id}>{project.serial} · {project.name[lang]}</option>)}
+            </select>
+            <p className="mt-6 text-sm font-semibold text-ink-secondary" role="status">{t("floor.noneAvailable")}</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const floor =
     floorByProject[selectedProject.id] ??
     availableFloors[availableFloors.length - 1] ??
@@ -125,7 +142,7 @@ export function FloorSelector() {
     .replace("{floor}", String(floor))
     .replace("{area}", String(area))
     .replace("{total}", formatMoney(total));
-  const waHref = `https://wa.me/937822222279?text=${encodeURIComponent(waMessage.slice(0, 500))}`;
+  const waHref = `${whatsappHref(whatsapp || phone)}?text=${encodeURIComponent(waMessage.slice(0, 500))}`;
 
   return (
     <section

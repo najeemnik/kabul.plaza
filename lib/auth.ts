@@ -2,7 +2,7 @@ import { compare, hash } from "bcryptjs";
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { cookies } from "next/headers";
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 import { getDb } from "./db";
 import { adminSessions, adminUsers } from "./db/schema";
 import {
@@ -189,6 +189,10 @@ export async function getAdminSession(
 
 /** Server Component/Route helper. Performs the same checks as the API guard. */
 export async function getServerAdminSession(): Promise<AdminSessionContext | null> {
+  // The guard is used by layouts and pages that Next may render independently.
+  // Defer the session lookup before the error handler so prerender control-flow
+  // is not swallowed as an authentication failure.
+  await connection();
   try {
     const token = (await cookies()).get(getSessionCookieName())?.value;
     return token ? await findSession(token) : null;

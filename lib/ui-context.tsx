@@ -121,13 +121,22 @@ export function UIProvider({
       const headerOffset = header
         ? Math.ceil(header.getBoundingClientRect().height + 18)
         : 94;
-      const top =
-        element.id === "hero" || element.id === "main"
-          ? 0
-          : Math.max(
-              0,
-              element.getBoundingClientRect().top + window.scrollY - headerOffset,
-            );
+      // A stacked section can be pinned far away from its normal position.
+      // Resolve its original flow position before calculating a menu jump,
+      // otherwise navigating back to an earlier section lands in the wrong place.
+      const stacked = element.closest<HTMLElement>(".kp-stack-section");
+      let targetTop = element.getBoundingClientRect().top + window.scrollY;
+      if (stacked && getComputedStyle(stacked).position === "sticky" && stacked.parentElement) {
+        const main = stacked.parentElement;
+        let flowTop = main.getBoundingClientRect().top + window.scrollY;
+        for (const sibling of Array.from(main.children)) {
+          if (sibling === stacked) break;
+          if (sibling instanceof HTMLElement) flowTop += sibling.getBoundingClientRect().height;
+        }
+        targetTop = flowTop + element.getBoundingClientRect().top - stacked.getBoundingClientRect().top;
+      }
+      const top = element.id === "hero" || element.id === "main"
+        ? 0 : Math.max(0, targetTop - headerOffset);
 
       // A section change is a destination reveal, not a tour through every
       // section in between. Override the document's smooth-scroll CSS for this

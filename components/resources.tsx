@@ -158,7 +158,7 @@ export function Resources() {
   }[resourceTab];
 
   return (
-    <section id="resources" className="kp-section-with-background py-20 md:py-28" aria-labelledby="resources-title" tabIndex={-1}>
+    <section id="resources" className="kp-section-with-background bg-canvas py-20 md:py-28" aria-labelledby="resources-title" tabIndex={-1}>
       <SectionBackground section="resources" />
       <div className="kp-container">
         <Reveal>

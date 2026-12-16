@@ -574,7 +574,7 @@ export function Header() {
                     onClick={() => setOpenMenu((current) => current === "language" ? null : "language")}
                     onKeyDown={(event) => onMenuTriggerKeyDown(event, "language")}
                     className="kp-night-toggle kp-language-round"
-                    aria-label={`${t("nav.language")}: ${LANGUAGE_LABEL[lang]}`}
+                    aria-label={`${LANGUAGE_CODE[lang]} — ${t("nav.language")}: ${LANGUAGE_LABEL[lang]}`}
                     aria-expanded={openMenu === "language"}
                     aria-controls="kp-menu-language"
                     title={t("nav.language")}
