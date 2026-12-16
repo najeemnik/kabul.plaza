@@ -34,7 +34,7 @@ export function ServicesOverview() {
           {company.services.items.slice(0, 3).map((service, index) => {
             const Icon = icons[index] ?? Building2;
             return (
-              <Reveal key={service.title} delay={index * 80}>
+              <Reveal key={service.title} delay={index * 80} effect="zoom">
                 <article className="group h-full rounded-3xl border border-card-border bg-card p-6 transition-all duration-300 hover:-translate-y-1 hover:border-sage-border hover:shadow-[var(--shadow-soft)] md:p-7">
                   <div className="flex items-center justify-between">
                     <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-tint text-sage-brand">

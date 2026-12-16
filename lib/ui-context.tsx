@@ -48,9 +48,9 @@ const SECTION_ROUTES: Record<string, "/" | "/about"> = {
   vision: "/about",
 };
 
-const COVER_MS = 520;
-const REVEAL_MS = 1200;
-const ARRIVAL_MS = 1950;
+const COVER_MS = 180;
+const REVEAL_MS = 700;
+const ARRIVAL_MS = 1200;
 
 // Next's Cache Components can keep a previous route mounted in a hidden
 // Activity boundary. Querying by id alone can therefore return an invisible
@@ -135,7 +135,15 @@ export function UIProvider({
       const root = document.documentElement;
       const previous = root.style.scrollBehavior;
       root.style.scrollBehavior = "auto";
-      window.scrollTo({ top, left: 0, behavior: "auto" });
+      const instantEvent = new CustomEvent<{ top: number }>("kp:instant-scroll", {
+        detail: { top },
+        cancelable: true,
+      });
+      // The smooth-scroll layer handles this synchronously when available.
+      // Without it the same destination is reached through native scrolling.
+      if (window.dispatchEvent(instantEvent)) {
+        window.scrollTo({ top, left: 0, behavior: "auto" });
+      }
       window.requestAnimationFrame(() => {
         root.style.scrollBehavior = previous;
       });

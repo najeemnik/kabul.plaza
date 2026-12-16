@@ -13,6 +13,7 @@ import {
   Share2,
   Trash2,
 } from "lucide-react";
+import { HERO_COPY_KEYS, HERO_COPY_MAX, emptyHeroCopy, type HeroCopy, type HeroCopyKey } from "@/lib/hero-copy";
 import { api, tError } from "@/lib/admin/client";
 import { useAdminI18n, type AdminLocale } from "@/lib/admin/i18n";
 import { hasPermission } from "@/lib/rbac";
@@ -32,13 +33,20 @@ import {
   Textarea,
 } from "./ui";
 
-const CONTENT_KEYS = ["hero", "gallery", "company", "services", "contact", "social", "faq"] as const;
+const CONTENT_KEYS = ["hero", "backgrounds", "gallery", "company", "services", "contact", "social", "faq"] as const;
 type ContentKey = (typeof CONTENT_KEYS)[number];
 type Locale = AdminLocale;
 
 type Slide = { title: string; subtitle: string; image: string; imageAlt?: string; ctaLabel: string; ctaHref: string };
 type ContentValue = {
   slides: Slide[];
+  heroCopy: HeroCopy;
+  youtubeUrl: string;
+  about: string;
+  communities: string;
+  resources: string;
+  land: string;
+  gallery: string;
   title: string;
   body: string;
   highlights: { title: string; value: string }[];
@@ -73,6 +81,7 @@ interface ContentRow {
 
 const KEY_ICONS = {
   hero: ImageIcon,
+  backgrounds: ImageIcon,
   gallery: Images,
   company: Building2,
   services: Megaphone,
@@ -81,9 +90,13 @@ const KEY_ICONS = {
   faq: CircleHelp,
 } as const;
 
-function defaultValue(key: ContentKey): ContentValue {
+function defaultValue(_key: ContentKey): ContentValue {
+  void _key;
   const base: ContentValue = {
     slides: [],
+    heroCopy: emptyHeroCopy(),
+    youtubeUrl: "",
+    about: "", communities: "", resources: "", land: "", gallery: "",
     title: "",
     body: "",
     highlights: [],
@@ -94,7 +107,6 @@ function defaultValue(key: ContentKey): ContentValue {
     address: "",
     hours: "",
   };
-  if (key === "hero") return { ...base, slides: [{ title: "", subtitle: "", image: "", imageAlt: "", ctaLabel: "", ctaHref: "" }] };
   return base;
 }
 
@@ -103,11 +115,29 @@ function normalize(key: ContentKey, value?: Partial<ContentValue>): ContentValue
   return {
     ...base,
     ...value,
+    heroCopy: { ...base.heroCopy, ...value?.heroCopy },
     slides: Array.isArray(value?.slides) ? value.slides : base.slides,
     highlights: Array.isArray(value?.highlights) ? value.highlights : [],
     items: Array.isArray(value?.items) ? value.items : [],
   };
 }
+
+const HERO_COPY_LABELS: Record<HeroCopyKey, { en: string; fa: string; ps: string }> = {
+  eyebrow: { en: "Small heading above title", fa: "متن کوچک بالای عنوان", ps: "له سرلیک پورته وړوکی متن" },
+  brand: { en: "Brand line", fa: "نام نمایش‌داده‌شدهٔ برند", ps: "د برانډ نوم" },
+  headline: { en: "Main heading", fa: "عنوان بزرگ صفحه", ps: "د پاڼې اصلي سرلیک" },
+  galleryButton: { en: "Gallery button", fa: "متن دکمهٔ گالری", ps: "د ګالري تڼۍ متن" },
+  mapButton: { en: "Map button", fa: "متن دکمهٔ نقشه", ps: "د نقشې تڼۍ متن" },
+  buildButton: { en: "Build button", fa: "متن دکمهٔ مشارکت در ساخت", ps: "د جوړولو تڼۍ متن" },
+  communitiesValue: { en: "Communities value (blank = live count)", fa: "عدد پروژه‌ها (خالی = تعداد زنده)", ps: "د پروژو شمېر (تش = ژوندی شمېر)" },
+  communitiesLabel: { en: "Communities label", fa: "متن زیر تعداد پروژه‌ها", ps: "د پروژو لاندې متن" },
+  warrantyValue: { en: "Warranty number", fa: "عدد ضمانت", ps: "د تضمین شمېر" },
+  warrantySuffix: { en: "Warranty unit", fa: "واحد ضمانت، مثلاً سال", ps: "د تضمین واحد، لکه کال" },
+  warrantyLabel: { en: "Warranty label", fa: "متن زیر ضمانت", ps: "د تضمین لاندې متن" },
+  deedsValue: { en: "Deeds number", fa: "عدد قباله‌ها", ps: "د قبالو شمېر" },
+  deedsSuffix: { en: "Deeds unit", fa: "واحد قباله‌ها، مثلاً ٪", ps: "د قبالو واحد، لکه ٪" },
+  deedsLabel: { en: "Deeds label", fa: "متن زیر قباله‌ها", ps: "د قبالو لاندې متن" },
+};
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -217,6 +247,7 @@ export function ContentClient() {
   const labels: Record<ContentKey, string> = useMemo(
     () => ({
       hero: t("content.hero"),
+      backgrounds: locale === "fa" ? "پس‌زمینهٔ بخش‌ها" : locale === "ps" ? "د برخو شالیدونه" : "Section backgrounds",
       gallery: t("content.gallery"),
       company: t("content.company"),
       services: t("content.services"),
@@ -224,7 +255,7 @@ export function ContentClient() {
       social: t("content.social"),
       faq: t("content.faq"),
     }),
-    [t],
+    [t, locale],
   );
 
   if (loading) return <LoadingBlock label={t("common.loading")} />;
@@ -244,6 +275,17 @@ export function ContentClient() {
   if (activeKey === "hero") {
     editor = (
       <div className="space-y-4">
+        <Card className="p-4 md:p-5">
+          <h3 className="text-sm font-bold text-slate-brand">{locale === "fa" ? "متن و آمار صفحهٔ اصلی" : locale === "ps" ? "د لومړي مخ متن او شمېرې" : "Homepage heading, buttons and statistics"}</h3>
+          <p className="mt-2 text-xs leading-6 text-ink-muted">{locale === "fa" ? "هر بخش را برای زبان انتخاب‌شده بنویسید. خانهٔ خالی متن پیش‌فرض را نشان می‌دهد؛ عدد پروژه‌ها در حالت خالی از پروژه‌های منتشرشده محاسبه می‌شود." : locale === "ps" ? "د ټاکل شوې ژبې متن ولیکئ؛ تش ځای اصلي متن ښيي او د پروژو تش شمېر په اتومات ډول حسابېږي." : "Edit the selected language. Blank fields use the default; a blank community count is calculated from published projects."}</p>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {HERO_COPY_KEYS.map((key) => (
+              <Field key={key} label={HERO_COPY_LABELS[key][locale]}>
+                <Input value={value.heroCopy[key]} maxLength={HERO_COPY_MAX[key]} onChange={(event) => patchValue((draft) => { draft.heroCopy[key] = event.target.value; })} />
+              </Field>
+            ))}
+          </div>
+        </Card>
         {value.slides.map((slide, index) => (
           <Card key={index} className="p-4">
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -326,6 +368,18 @@ export function ContentClient() {
         </Button>
       </div>
     );
+  } else if (activeKey === "backgrounds") {
+    editor = (
+      <div className="space-y-4">
+        <p className="text-xs text-ink-muted">{locale === "fa" ? "عکس را در رسانه بارگذاری کنید؛ سپس برای هر بخش انتخاب و منتشر کنید. برای هر زبان جداگانه تنظیم شود." : "Upload images in Media, select them for each section, and publish for each language."}</p>
+        {(["about", "communities", "resources", "land", "gallery"] as const).map((section) => (
+          <Field key={section} label={section}>
+            <Input dir="ltr" value={value[section] ?? ""} maxLength={1000} placeholder="/api/media/file/…" onChange={(event) => patchValue((draft) => { draft[section] = event.target.value; })} />
+            {mediaLibrary.length ? <Select aria-label={`${section} media`} value="" onChange={(event) => { const url = event.target.value; if (url) patchValue((draft) => { draft[section] = url; }); }}><option value="">{t("media.title")}</option>{mediaLibrary.map((media) => <option key={media.id} value={media.url}>{media.originalName || media.url}</option>)}</Select> : null}
+          </Field>
+        ))}
+      </div>
+    );
   } else if (activeKey === "gallery") {
     editor = (
       <div className="space-y-4">
@@ -340,6 +394,10 @@ export function ContentClient() {
             {t("media.title")}
           </a>
         </p>
+        <Field label={locale === "fa" ? "لینک ویدیوی یوتیوب گالری" : locale === "ps" ? "د ګالري یوټیوب لینک" : "Gallery YouTube video URL"}>
+          <Input type="url" dir="ltr" value={value.youtubeUrl ?? ""} maxLength={500} placeholder="https://www.youtube.com/watch?v=…" onChange={(event) => patchValue((draft) => { draft.youtubeUrl = event.target.value; })} />
+          <p className="mt-2 text-xs text-ink-muted">{locale === "fa" ? "ویدیو را در یوتیوب عمومی یا فهرست‌نشده بارگذاری کنید، لینک را اینجا وارد و محتوا را منتشر کنید. برای حذف، لینک را خالی کنید." : locale === "ps" ? "ویډیو یوټیوب ته پورته کړئ، لینک دلته ورکړئ او خپور یې کړئ." : "Upload a public or unlisted video to YouTube, paste its link here and publish. Clear the link to remove it."}</p>
+        </Field>
         {value.items.map((item, index) => (
           <Card key={index} className="p-4">
             <div className="mb-4 flex items-center justify-between gap-3">

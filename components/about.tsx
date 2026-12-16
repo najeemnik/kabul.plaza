@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionBackground } from "./section-background";
+
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BadgeCheck, HardHat, ShieldCheck, Timer } from "lucide-react";
@@ -16,10 +18,11 @@ export function About() {
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
 
   return (
-    <section id="about" className="bg-limestone py-20 md:py-28" aria-labelledby="about-title">
+    <section id="about" className="kp-section-with-background bg-limestone py-20 md:py-28" aria-labelledby="about-title">
+      <SectionBackground section="about" />
       <div className="kp-container">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
-          <Reveal className="lg:col-span-6">
+          <Reveal className="lg:col-span-6" effect="curtain">
             <div className="relative pb-8 sm:pb-0">
               <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-card-border bg-card shadow-[var(--shadow-soft)]">
                 <Image
@@ -27,7 +30,8 @@ export function About() {
                   alt={company.home.eyebrow}
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover"
+                  className="kp-parallax-media object-cover"
+                  data-kp-parallax="0.08"
                 />
                 <div className="kp-scrim absolute inset-0" aria-hidden />
                 <div className="absolute inset-x-0 bottom-0 p-6 md:p-8">
@@ -76,7 +80,7 @@ export function About() {
           {standards.map((standard, index) => {
             const Icon = standardIcons[index] ?? ShieldCheck;
             return (
-              <Reveal key={standard.title} delay={index * 80}>
+              <Reveal key={standard.title} delay={index * 80} effect="zoom">
                 <Card className="h-full p-6 transition-transform duration-300 hover:-translate-y-1 md:p-7">
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-sage-tint text-sage-brand">
                     <Icon className="h-5 w-5" aria-hidden />

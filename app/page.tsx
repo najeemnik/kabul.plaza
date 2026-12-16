@@ -1,3 +1,4 @@
+import { ScrollExperience } from "@/components/scroll-experience";
 import { connection } from "next/server";
 import { headers } from "next/headers";
 import { getPublicProjects } from "@/lib/public-projects";
@@ -24,7 +25,7 @@ export default async function Home() {
     getPublicProjects(),
     headers().then((value) => value.get("x-nonce") ?? undefined),
   ]);
-  const introBoot = `try{if(sessionStorage.getItem(${JSON.stringify(
+  const introBoot = `try{if(localStorage.getItem(${JSON.stringify(
     INTRO_SESSION_KEY,
   )})==="seen")document.documentElement.classList.add("kp-intro-seen")}catch(e){}`;
 
@@ -47,6 +48,7 @@ export default async function Home() {
           </main>
           <Footer />
           <FloatingWhatsApp />
+          <ScrollExperience />
         </SiteContentProvider>
       </UIProvider>
     </>

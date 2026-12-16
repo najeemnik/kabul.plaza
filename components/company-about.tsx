@@ -232,14 +232,15 @@ href="/?open=contact"
 
       <section className="py-20 md:py-28" aria-labelledby="company-legacy-title">
         <div className="kp-container grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
-          <Reveal className="lg:col-span-6">
+          <Reveal className="lg:col-span-6" effect="curtain">
             <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-card-border shadow-[var(--shadow-soft)]">
               <Image
                 src="/images/gallery-exterior-1.jpg"
                 alt={company.legacy.eyebrow}
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover"
+                className="kp-parallax-media object-cover"
+                data-kp-parallax="0.07"
               />
               <div className="kp-scrim absolute inset-0" aria-hidden />
               <div className="absolute inset-x-0 bottom-0 p-6 md:p-8">

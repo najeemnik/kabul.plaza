@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionBackground } from "./section-background";
+
 import {
   useEffect,
   useState,
@@ -57,6 +59,9 @@ interface LandFormState {
   allowedFloors: string;
   deedStatus: string;
   message: string;
+  country: string;
+  location: string;
+  email: string;
   website: string;
 }
 
@@ -67,6 +72,9 @@ const initialForm: LandFormState = {
   allowedFloors: "",
   deedStatus: "sharia",
   message: "",
+  country: "",
+  location: "",
+  email: "",
   website: "",
 };
 
@@ -136,7 +144,8 @@ export function LandEngine() {
     if (!/^[+0-9()\s-]{6,30}$/.test(form.phone.trim())) next.phone = true;
     const area = Number(form.areaSqm);
     if (!Number.isFinite(area) || area < 50 || area > 100000) next.areaSqm = true;
-    if (form.message.length > 1000) next.message = true;
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) next.email = true;
+    if (form.message.length > 600) next.message = true;
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -160,7 +169,7 @@ export function LandEngine() {
           allowedFloors: form.allowedFloors ? Number(form.allowedFloors) : null,
           frontageTier: tier,
           deedStatus: form.deedStatus,
-          message: form.message,
+          message: [form.country && `Country of residence: ${form.country}`, form.location && `Land location: ${form.location}`, form.email && `Email: ${form.email}`, form.message].filter(Boolean).join("\n"),
           locale: lang,
           website: form.website,
         }),
@@ -188,7 +197,8 @@ export function LandEngine() {
   };
 
   return (
-    <section id="land" className="bg-sage-surface py-20 md:py-28" aria-labelledby="land-title" tabIndex={-1}>
+    <section id="land" className="kp-section-with-background bg-sage-surface py-20 md:py-28" aria-labelledby="land-title" tabIndex={-1}>
+      <SectionBackground section="land" />
       <div className="kp-container">
         <Reveal>
           <SectionHeading
@@ -540,6 +550,16 @@ export function LandEngine() {
                       )}
                     />
                   </div>
+                  {([
+                    ["country", lang === "en" ? "Country of residence" : lang === "fa" ? "کشور محل اقامت" : "د اوسېدو هېواد"],
+                    ["location", lang === "en" ? "Land location in Afghanistan" : lang === "fa" ? "موقعیت زمین در افغانستان" : "په افغانستان کې د ځمکې موقعیت"],
+                    ["email", lang === "en" ? "Email (optional)" : lang === "fa" ? "ایمیل (اختیاری)" : "برېښنالیک (اختیاري)"],
+                  ] as const).map(([key, label]) => (
+                    <div key={key}>
+                      <FieldLabel htmlFor={`land-${key}`}>{label}</FieldLabel>
+                      <input id={`land-${key}`} type={key === "email" ? "email" : "text"} maxLength={100} value={form[key]} onChange={(event) => update(key, event.target.value)} aria-invalid={errors[key] || undefined} className={cn(inputClasses, errors[key] && "border-[#B45309]")} />
+                    </div>
+                  ))}
                   <div>
                     <FieldLabel htmlFor="land-area" required>
                       {t("land.area")}
@@ -590,7 +610,7 @@ export function LandEngine() {
                   <textarea
                     id="land-message"
                     rows={4}
-                    maxLength={1000}
+                    maxLength={600}
                     value={form.message}
                     onChange={(event) => update("message", event.target.value)}
                     aria-invalid={errors.message || undefined}

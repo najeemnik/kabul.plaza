@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionBackground } from "./section-background";
+
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import {
@@ -138,7 +140,8 @@ export function Communities() {
   ];
 
   return (
-    <section id="communities" className="py-20 md:py-28" aria-labelledby="communities-title">
+    <section id="communities" className="kp-section-with-background py-20 md:py-28" aria-labelledby="communities-title">
+      <SectionBackground section="communities" />
       <div className="kp-container">
         <Reveal>
           <SectionHeading

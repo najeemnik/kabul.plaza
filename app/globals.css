@@ -663,25 +663,25 @@ html[dir="ltr"] .kp-drawer {
     radial-gradient(circle at 50% 45%, var(--sage-tint) 0, transparent 42%),
     var(--canvas);
   transition:
-    opacity 1.15s cubic-bezier(0.37, 0, 0.16, 1),
-    visibility 0s linear 1.15s;
+    opacity 0.7s cubic-bezier(0.37, 0, 0.16, 1),
+    visibility 0s linear 0.7s;
 }
 .kp-page-transition.is-cover {
   visibility: visible;
   pointer-events: auto;
   opacity: 1;
-  transition: opacity 0.55s cubic-bezier(0.37, 0, 0.16, 1);
+  transition: opacity 0.18s cubic-bezier(0.37, 0, 0.16, 1);
 }
 .kp-page-transition.is-reveal {
   visibility: visible;
   pointer-events: none;
   opacity: 0;
   transition:
-    opacity 1.2s cubic-bezier(0.37, 0, 0.16, 1),
-    visibility 0s linear 1.2s;
+    opacity 0.7s cubic-bezier(0.37, 0, 0.16, 1),
+    visibility 0s linear 0.7s;
 }
 .kp-section-arrival {
-  animation: kp-section-arrival 1.95s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: kp-section-arrival 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }
 @keyframes kp-section-arrival {
@@ -1433,4 +1433,794 @@ html[data-theme="dark"] .kp-dropdown-item:hover {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+/* --------------------------------------------------------------------------
+   Header precision pass
+   Apple's Liquid Glass guidance recommends one clear glass navigation layer,
+   not glass stacked on glass. These rules keep one material on the navigation
+   and action rails, with simple tactile controls inside them.
+-------------------------------------------------------------------------- */
+.kp-site-header {
+  transition:
+    background-color 0.45s ease,
+    border-color 0.45s ease,
+    box-shadow 0.45s ease;
+}
+.kp-site-header[data-scrolled="true"] {
+  border-bottom-color: color-mix(in srgb, var(--card-border) 78%, transparent);
+  background: color-mix(in srgb, var(--canvas) 91%, transparent);
+  box-shadow:
+    0 18px 46px -30px rgba(23, 28, 53, 0.52),
+    0 2px 0 rgba(255, 255, 255, 0.24);
+}
+html[data-theme="dark"] .kp-site-header[data-scrolled="true"] {
+  background: rgba(11, 16, 23, 0.94);
+  box-shadow: 0 18px 48px -28px rgba(0, 0, 0, 0.88);
+}
+
+.kp-liquid-nav.kp-liquid-glass,
+.kp-liquid-actions.kp-liquid-glass {
+  border-color: rgba(255, 255, 255, 0.64);
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.62),
+      rgba(255, 255, 255, 0.28)
+    ),
+    color-mix(in srgb, var(--card) 72%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28),
+    0 16px 34px -26px rgba(23, 28, 53, 0.62);
+}
+html[data-theme="dark"] .kp-liquid-nav.kp-liquid-glass,
+html[data-theme="dark"] .kp-liquid-actions.kp-liquid-glass {
+  border-color: rgba(255, 255, 255, 0.14);
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.08),
+      rgba(255, 255, 255, 0.025)
+    ),
+    rgba(17, 26, 32, 0.72);
+}
+/* A sheen across the whole rail is enough; controls themselves stay clean. */
+.kp-liquid-nav.kp-liquid-glass::after,
+.kp-liquid-actions.kp-liquid-glass::after {
+  display: none;
+}
+.kp-liquid-nav {
+  min-height: 3rem;
+  gap: 0.2rem;
+  padding: 0.25rem;
+}
+.kp-liquid-nav__item {
+  min-height: 2.4rem;
+  height: 2.4rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.85rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  transition:
+    color 220ms ease,
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.kp-liquid-nav__item:hover,
+.kp-liquid-nav__item[data-active="true"] {
+  color: var(--slate);
+  border-color: rgba(255, 255, 255, 0.66);
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 5px 14px -12px rgba(23, 28, 53, 0.68);
+}
+.kp-liquid-nav__item[data-active="true"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.84),
+    0 6px 16px -12px rgba(23, 28, 53, 0.74);
+}
+html[data-theme="dark"] .kp-liquid-nav__item:hover,
+html[data-theme="dark"] .kp-liquid-nav__item[data-active="true"] {
+  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.kp-liquid-nav__item--land,
+.kp-liquid-nav__item--land:hover,
+.kp-liquid-nav__item--land[data-active="true"] {
+  color: var(--sage-dark);
+  background: color-mix(in srgb, var(--sage-tint) 66%, rgba(255, 255, 255, 0.36));
+  border-color: color-mix(in srgb, var(--sage-border) 58%, transparent);
+  font-weight: 750;
+}
+.kp-liquid-nav__item--icon {
+  width: 2.4rem;
+  min-width: 2.4rem;
+  padding: 0;
+}
+.kp-liquid-nav__item:focus-visible,
+.kp-liquid-actions button:focus-visible,
+.kp-dropdown-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--sage) 72%, white);
+  outline-offset: 2px;
+}
+
+.kp-liquid-actions {
+  min-height: 3rem;
+  gap: 0.2rem;
+  padding: 0.25rem;
+}
+.kp-liquid-actions .kp-liquid-contact {
+  min-height: 2.4rem;
+  height: 2.4rem;
+  padding-inline: 1rem;
+  border-color: rgba(255, 255, 255, 0.3);
+  font-size: 0.74rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.kp-language-control,
+.kp-night-toggle {
+  width: 2.4rem;
+  min-width: 2.4rem;
+  height: 2.4rem;
+  flex-basis: 2.4rem;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.kp-language-control {
+  width: auto;
+  min-width: 2.4rem;
+  gap: 0.4rem;
+  padding: 0.15rem 0.55rem 0.15rem 0.15rem;
+  border-radius: 999px;
+}
+.kp-language-control__mark {
+  width: 2rem;
+  height: 2rem;
+  flex-basis: 2rem;
+  border-radius: 50%;
+  border-color: rgba(255, 255, 255, 0.56);
+  background: color-mix(in srgb, var(--sage-tint) 74%, rgba(255, 255, 255, 0.48));
+}
+.kp-language-control__label {
+  min-width: 0;
+  padding-inline: 0 0.15rem;
+  font-size: 0.69rem;
+  line-height: 1;
+}
+.kp-language-control:hover,
+.kp-night-toggle:hover {
+  border-color: rgba(255, 255, 255, 0.58);
+  background: rgba(255, 255, 255, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transform: none;
+}
+.kp-language-control:active,
+.kp-night-toggle:active {
+  transform: scale(0.96);
+}
+.kp-night-toggle__orbit {
+  inset: 0.25rem;
+}
+html[data-theme="dark"] .kp-language-control,
+html[data-theme="dark"] .kp-night-toggle {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-theme="dark"] .kp-language-control:hover,
+html[data-theme="dark"] .kp-night-toggle:hover {
+  border-color: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.075);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+html[data-theme="dark"] .kp-language-control__mark {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(30, 61, 51, 0.62);
+}
+.kp-liquid-icon-button {
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 1px solid transparent;
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    transform 220ms ease;
+}
+.kp-liquid-icon-button:hover {
+  border-color: rgba(255, 255, 255, 0.56);
+  background: rgba(255, 255, 255, 0.48);
+  transform: none;
+}
+
+.kp-dropdown.kp-liquid-glass {
+  /* .kp-liquid-glass also sets position: relative for rails. A popover must
+     remain out of flow or opening it resizes and moves the whole header. */
+  position: absolute;
+  width: min(20rem, calc(100vw - 2rem));
+  max-height: min(70vh, 32rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.4rem;
+  border-color: rgba(255, 255, 255, 0.66);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.82),
+      rgba(255, 255, 255, 0.58)
+    ),
+    color-mix(in srgb, var(--card) 88%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    0 28px 70px -28px rgba(23, 28, 53, 0.58);
+  scrollbar-width: thin;
+}
+html[data-theme="dark"] .kp-dropdown.kp-liquid-glass {
+  border-color: rgba(255, 255, 255, 0.13);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.075),
+      rgba(255, 255, 255, 0.025)
+    ),
+    rgba(15, 23, 29, 0.94);
+}
+.kp-dropdown.kp-liquid-glass::after {
+  display: none;
+}
+#kp-menu-communities {
+  width: min(25rem, calc(100vw - 2rem));
+}
+#kp-menu-land {
+  width: min(23rem, calc(100vw - 2rem));
+}
+#kp-menu-more {
+  width: min(16rem, calc(100vw - 2rem));
+}
+.kp-dropdown-item {
+  min-height: 2.65rem;
+  padding-block: 0.62rem;
+  padding-inline: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+.kp-dropdown-item:hover,
+.kp-dropdown-item:focus-visible {
+  color: var(--slate);
+  border-color: rgba(255, 255, 255, 0.62);
+  background: rgba(255, 255, 255, 0.58);
+  box-shadow: none;
+}
+html[data-theme="dark"] .kp-dropdown-item:hover,
+html[data-theme="dark"] .kp-dropdown-item:focus-visible {
+  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.065);
+}
+
+/* Prevent the live time from changing width every second. */
+.kp-live-strip__time time {
+  display: inline-block;
+  min-width: 8ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.kp-live-strip__weather {
+  max-width: 13rem;
+}
+
+/* Quiet reading progress: a precise line rather than a large overlay. */
+.kp-scroll-progress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 90;
+  height: 2px;
+  pointer-events: none;
+}
+.kp-scroll-progress__bar {
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--sage), var(--gold-light));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 45%, transparent);
+  will-change: transform;
+}
+html[dir="rtl"] .kp-scroll-progress__bar {
+  transform-origin: right center;
+  background: linear-gradient(270deg, var(--sage), var(--gold-light));
+}
+
+@media (max-width: 1279px) {
+  .kp-liquid-actions {
+    background:
+      linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.6),
+        rgba(255, 255, 255, 0.26)
+      ),
+      color-mix(in srgb, var(--card) 74%, transparent);
+  }
+}
+@media (max-width: 420px) {
+  .kp-language-control {
+    padding-inline-end: 0.25rem;
+  }
+  .kp-live-strip__weather {
+    max-width: 7.5rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Final control geometry
+   These rules intentionally sit last: the header evolved through several
+   visual passes and the cascade must not leave a control with an old fixed
+   flex basis (the language label used to be squeezed out of its own rail).
+-------------------------------------------------------------------------- */
+.kp-site-header .kp-container {
+  min-width: 0;
+}
+.kp-liquid-nav {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.kp-liquid-actions {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+.kp-liquid-actions > * {
+  flex: 0 0 auto;
+}
+.kp-liquid-nav__item {
+  flex: 0 0 auto;
+}
+.kp-liquid-nav__item > svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: 0 0 auto;
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.kp-liquid-nav__item[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+.kp-liquid-actions .kp-liquid-contact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  min-height: 2.5rem;
+  gap: 0.4rem;
+  padding-inline: 1rem;
+  line-height: 1;
+}
+.kp-language-control {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 2.5rem;
+  max-width: none;
+  height: 2.5rem;
+  padding: 0.1875rem;
+  overflow: visible;
+}
+.kp-language-control__mark {
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+}
+.kp-language-control__mark svg {
+  width: 1rem;
+  height: 1rem;
+}
+.kp-language-control__label {
+  display: none;
+  flex: 0 0 auto;
+  min-width: auto;
+  padding-inline: 0 0.15rem;
+  overflow: visible;
+  font-size: 0.69rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+@media (min-width: 421px) {
+  .kp-language-control {
+    gap: 0.42rem;
+    padding-inline: 0.1875rem 0.7rem;
+  }
+  .kp-language-control__label {
+    display: block;
+  }
+}
+html[dir="rtl"] .kp-language-control {
+  padding-inline: 0.7rem 0.1875rem;
+}
+html[dir="rtl"] .kp-language-control__label {
+  padding-inline: 0.15rem 0;
+}
+@media (max-width: 420px) {
+  html[dir="rtl"] .kp-language-control {
+    padding-inline: 0.1875rem;
+  }
+}
+.kp-night-toggle {
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+  min-width: 2.5rem;
+  height: 2.5rem;
+}
+.kp-liquid-icon-button {
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+  min-width: 2.5rem;
+  height: 2.5rem;
+}
+.kp-dropdown.kp-liquid-glass {
+  z-index: 80;
+}
+.kp-dropdown {
+  animation-duration: 280ms;
+}
+.kp-dropdown-item {
+  animation-duration: 380ms;
+  animation-delay: calc(35ms + var(--kp-i, 0) * 32ms);
+}
+.kp-drawer {
+  animation-duration: 480ms;
+}
+.kp-drawer-backdrop {
+  animation-duration: 360ms;
+}
+.kp-drawer-item {
+  animation-duration: 440ms;
+  animation-delay: calc(80ms + var(--kp-i, 0) * 36ms);
+}
+@media (max-width: 1279px) {
+  .kp-liquid-nav,
+  .kp-liquid-actions {
+    min-height: 2.85rem;
+  }
+}
+@media (max-width: 380px) {
+  .kp-liquid-actions {
+    gap: 0.1rem;
+    padding: 0.2rem;
+  }
+  .kp-language-control,
+  .kp-night-toggle,
+  .kp-liquid-icon-button {
+    width: 2.35rem;
+    min-width: 2.35rem;
+    height: 2.35rem;
+    flex-basis: 2.35rem;
+  }
+  .kp-language-control__mark {
+    width: 1.9rem;
+    height: 1.9rem;
+    flex-basis: 1.9rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Cinematic scroll layer
+   Wheel input is smoothed by Lenis, while these compositor-only transforms
+   add depth to the hero and photography. Content reveals use a masked,
+   directional entrance instead of a single uniform fade.
+-------------------------------------------------------------------------- */
+.kp-hero-parallax {
+  transform: translate3d(0, var(--kp-hero-shift, 0px), 0)
+    scale(var(--kp-hero-scale, 1));
+  will-change: transform;
+}
+.kp-hero-content {
+  opacity: var(--kp-hero-fade, 1);
+  transform: translate3d(0, var(--kp-hero-copy-shift, 0px), 0);
+  will-change: opacity, transform;
+}
+.kp-parallax-media {
+  transform: translate3d(0, var(--kp-parallax-y, 0px), 0) scale(1.075);
+  will-change: transform;
+}
+.kp-fade-up {
+  opacity: 0;
+  transform: translate3d(0, 2rem, 0) scale(0.985);
+  filter: blur(6px);
+  transition:
+    opacity 0.95s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 1.15s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+    clip-path 1.15s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--kp-reveal-delay, 0ms);
+  will-change: opacity, transform, filter;
+}
+.kp-fade-up[data-effect="left"] {
+  transform: translate3d(-2.75rem, 0, 0) scale(0.985);
+}
+.kp-fade-up[data-effect="right"] {
+  transform: translate3d(2.75rem, 0, 0) scale(0.985);
+}
+.kp-fade-up[data-effect="zoom"] {
+  transform: translate3d(0, 1.25rem, 0) scale(0.94);
+}
+.kp-fade-up[data-effect="curtain"] {
+  transform: translate3d(0, 1.5rem, 0) scale(0.985);
+  clip-path: inset(0 0 18% 0 round 1.5rem);
+}
+.kp-fade-up.kp-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+}
+.kp-fade-up[data-effect="curtain"].kp-visible {
+  clip-path: inset(-6% -6% -6% -6%);
+}
+.kp-heading-rule {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 1s 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+html[dir="rtl"] .kp-heading-rule {
+  transform-origin: right center;
+}
+.kp-visible .kp-heading-rule {
+  transform: scaleX(1);
+}
+.kp-scroll-progress {
+  height: 2px;
+  background: color-mix(in srgb, var(--card-border) 36%, transparent);
+}
+.kp-scroll-progress__bar {
+  position: relative;
+}
+.kp-scroll-progress__bar::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-end: 0;
+  width: 1.75rem;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--gold-light);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 70%, transparent);
+}
+@media (max-width: 767px) {
+  .kp-fade-up {
+    transform: translate3d(0, 1.4rem, 0) scale(0.99);
+    filter: blur(4px);
+  }
+  .kp-fade-up[data-effect="left"],
+  .kp-fade-up[data-effect="right"] {
+    transform: translate3d(0, 1.4rem, 0) scale(0.99);
+  }
+  .kp-parallax-media {
+    transform: scale(1.045);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kp-hero-parallax,
+  .kp-hero-content,
+  .kp-parallax-media {
+    transform: none !important;
+    opacity: 1 !important;
+    will-change: auto;
+  }
+  .kp-fade-up,
+  .kp-fade-up[data-effect] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    clip-path: none;
+    transition: none;
+  }
+  .kp-heading-rule {
+    transform: scaleX(1);
+    transition: none;
+  }
+  .kp-scroll-progress {
+    display: none;
+  }
+}
+
+/* The opening owns the page until it is dismissed. A class on the root keeps
+   the lock stable even when the public header mounts behind the intro. */
+html.kp-intro-active,
+html.kp-intro-active body {
+  overflow: hidden !important;
+}
+
+/* Header: keep the primary destinations visible at tablet and desktop widths. */
+.kp-header-layout { display:flex; align-items:center; justify-content:space-between; gap: .65rem; min-height: 88px; }
+.kp-header-brand { flex: 0 0 auto; min-width: 0; padding-block: .4rem; }
+.kp-brand-clock { display:flex; align-items:center; gap:.35rem; margin-inline-start: 2.65rem; color:var(--ink-muted); font-size:.63rem; line-height:1.3; white-space:nowrap; }
+.kp-brand-clock time { font-variant-numeric:tabular-nums; font-weight:700; letter-spacing:.05em; color:var(--sage-dark); }
+.kp-brand-clock__weather { display:inline-flex; color:var(--sage); }
+.kp-liquid-nav.kp-liquid-glass, .kp-liquid-actions.kp-liquid-glass { border-radius:999px; backdrop-filter:blur(20px) saturate(150%); -webkit-backdrop-filter:blur(20px) saturate(150%); }
+.kp-liquid-nav__item { white-space:nowrap; }
+.kp-liquid-nav__item--land, .kp-liquid-nav__item--land:hover, .kp-liquid-nav__item--land[data-active="true"] { background:transparent; border-color:transparent; color:inherit; }
+.kp-liquid-nav__item:hover, .kp-liquid-nav__item[data-active="true"], .kp-liquid-nav__item--land:hover, .kp-liquid-nav__item--land[data-active="true"] { background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(162,213,204,.35)); border-color:rgba(255,255,255,.8); box-shadow:inset 0 1px 2px rgba(255,255,255,.9),0 3px 12px rgba(28,91,79,.17); }
+.kp-liquid-actions .kp-liquid-contact { min-height:2.25rem; height:2.25rem; padding-inline:.7rem; font-size:.7rem; }
+.kp-liquid-actions .kp-language-control { flex:0 0 auto; width:auto; min-width:0; }
+@media (min-width:768px) and (max-width:1279px) {
+  .kp-header-layout { flex-wrap:wrap; gap:0 .5rem; padding-block:.35rem; }
+  .kp-header-brand { order:0; }
+  .kp-liquid-actions { order:1; margin-inline-start:auto; }
+  .kp-liquid-nav { order:2; flex:0 0 auto; margin-inline:auto; }
+}
+@media (min-width:1280px) and (max-width:1450px) {
+  .kp-liquid-nav__item { padding-inline:.55rem; font-size:.72rem; }
+  .kp-header-brand__name { max-width:120px; }
+}
+@media (max-width:767px) {
+  .kp-header-layout { min-height:76px; }
+  .kp-brand-clock { margin-inline-start:0; }
+  .kp-header-brand__name { max-width:100px; }
+  .kp-liquid-actions { gap:0; }
+  .kp-liquid-actions .kp-language-control { padding-inline:.15rem; }
+  .kp-liquid-actions .kp-language-control__mark { width:1.7rem; height:1.7rem; flex-basis:1.7rem; }
+  .kp-liquid-actions .kp-language-control__label { display:block; font-size:.62rem; }
+}
+@media (max-width:400px) {
+  .kp-header-brand__name { display:none; }
+  .kp-brand-clock__place { display:none; }
+  .kp-liquid-actions .kp-liquid-contact { padding-inline:.5rem; }
+}
+@media (min-width:768px) and (max-width:900px) {
+  #kp-menu-land { inset-inline-start:auto; inset-inline-end:0; }
+}
+@media (max-width:400px) {
+  .kp-header-layout { gap:.2rem; }
+  .kp-liquid-actions .kp-night-toggle, .kp-liquid-actions .kp-liquid-icon-button { width:2rem; min-width:2rem; height:2rem; flex-basis:2rem; }
+  .kp-liquid-actions .kp-language-control__mark { width:1.4rem; height:1.4rem; flex-basis:1.4rem; }
+  .kp-liquid-actions .kp-language-control__mark svg { width:.9rem; height:.9rem; }
+  .kp-liquid-actions .kp-liquid-contact { font-size:.64rem; }
+}
+/* Compact, separated header instruments. */
+.kp-header-brand { padding-top:.85rem; }
+.kp-brand-clock { margin-top:.35rem; margin-inline-start:0; width:max-content; padding:.25rem .55rem; border:1px solid color-mix(in srgb,var(--card-border) 75%,transparent); border-radius:.55rem; background:color-mix(in srgb,var(--card) 72%,transparent); box-shadow:inset 0 1px 0 rgba(255,255,255,.6); }
+.kp-brand-clock time { font-size:.72rem; letter-spacing:.09em; }
+.kp-liquid-nav { min-height:2.65rem; padding:.18rem; }
+.kp-liquid-nav__item { min-height:2.15rem; height:2.15rem; padding-inline:.7rem; font-size:.73rem; }
+.kp-liquid-actions .kp-liquid-contact { min-height:2rem; height:2rem; padding-inline:.6rem; font-size:.67rem; }
+.kp-liquid-actions .kp-language-control { gap:.2rem; }
+.kp-section-with-background { position:relative; isolation:isolate; }
+.kp-section-with-background > .kp-container { position:relative; z-index:1; }
+.kp-section-background { position:absolute; inset:0; overflow:hidden; z-index:0; pointer-events:none; }
+.kp-section-background > span { position:absolute; inset:0; background:color-mix(in srgb, var(--canvas) 87%, transparent); }
+html[data-theme="dark"] .kp-section-background > span { background:rgba(11,16,23,.88); }
+/* A little more breathing room on larger public screens, without browser zoom. */
+@media (min-width:1024px) { html:has(.kp-site-header) { font-size:93.75%; } }
+@media (max-width:360px) { .kp-site-header > .kp-container { padding-inline: .75rem; } }
+
+/* Contact sits beside, not inside, the two round header controls. */
+.kp-header-actions { display:flex; flex:0 0 auto; align-items:center; gap:.4rem; }
+.kp-header-actions .kp-header-contact { min-height:2rem; height:2rem; padding-inline:.65rem; font-size:.67rem; white-space:nowrap; }
+.kp-header-actions .kp-liquid-actions { gap:.2rem; }
+.kp-header-actions .kp-language-round { padding:0; border-radius:50%; }
+.kp-language-round__label { position:relative; z-index:1; font-size:.66rem; font-weight:750; letter-spacing:.02em; line-height:1; }
+.kp-header-actions > button:focus-visible { outline:2px solid color-mix(in srgb, var(--sage) 72%, white); outline-offset:2px; }
+@media (min-width:768px) and (max-width:1279px) {
+  .kp-header-actions { order:1; margin-inline-start:auto; }
+  .kp-header-actions .kp-liquid-actions { order:initial; margin-inline-start:0; }
+}
+@media (max-width:400px) {
+  .kp-header-actions { gap:.18rem; }
+  .kp-header-actions .kp-header-contact { padding-inline:.45rem; font-size:.62rem; }
+  .kp-header-actions .kp-liquid-icon-button { width:2rem; min-width:2rem; height:2rem; flex-basis:2rem; }
+}
+
+/* Keep the brand on the left, navigation in the middle and actions on the
+   right even when the page language is RTL. Text and menus retain their own
+   language direction. */
+.kp-header-layout { direction:ltr; }
+html[dir="rtl"] .kp-header-layout > * { direction:rtl; }
+@media (min-width:1024px) {
+  .kp-header-layout { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); flex-wrap:nowrap; gap:.5rem; padding-block:0; }
+  .kp-header-brand { order:0; justify-self:start; }
+  .kp-liquid-nav { order:1; margin:0; justify-self:center; }
+  .kp-header-actions { order:2; margin:0; justify-self:end; }
+}
+@media (min-width:768px) and (max-width:1023px) {
+  .kp-header-actions { margin-left:auto; margin-right:0; }
+}
+
+/* Independent, understated Kabul clock centred beneath the navigation. */
+.kp-header-clock-row { display:flex; justify-content:center; padding:0 0 .45rem; direction:ltr; }
+.kp-header-clock-row .kp-brand-clock {
+  display:flex; align-items:center; gap:.38rem; width:auto; margin:0; padding:0;
+  border:0; border-radius:0; background:none; box-shadow:none; white-space:nowrap;
+}
+.kp-header-clock-row .kp-brand-clock time {
+  font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size:.72rem; font-weight:600; line-height:1; letter-spacing:.085em;
+  font-variant-numeric:tabular-nums; color:var(--ink-secondary);
+}
+.kp-header-clock-row .kp-brand-clock__weather { display:inline-flex; color:var(--gold); }
+.kp-header-clock-row .kp-brand-clock__weather svg { width:.85rem; height:.85rem; }
+.kp-header-clock-row .kp-brand-clock__temperature {
+  color:var(--ink-secondary); font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size:.65rem; font-weight:600; line-height:1; font-variant-numeric:tabular-nums;
+}
+@media (min-width:1024px) { .kp-header-layout { min-height:4.5rem; } }
+@media (max-width:767px) { .kp-header-layout { min-height:4.2rem; } }
+
+/* Floating outer frame only; leave the navigation and controls untouched. */
+.kp-site-header {
+  top:.65rem;
+  margin:.65rem clamp(.75rem, 2.4vw, 2.5rem) 0;
+  border:1px solid color-mix(in srgb, var(--card-border) 65%, transparent);
+  border-radius:1.15rem;
+  box-shadow:0 12px 36px -22px rgba(15,23,42,.42), inset 0 1px 0 rgba(255,255,255,.48);
+}
+html[data-theme="dark"] .kp-site-header {
+  border-color:rgba(255,255,255,.12);
+  box-shadow:0 12px 36px -22px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+/* No solid off-white fill on the floating header, including while scrolling. */
+.kp-site-header.kp-glass,
+.kp-site-header.kp-glass[data-scrolled="true"],
+html[data-theme="dark"] .kp-site-header.kp-glass,
+html[data-theme="dark"] .kp-site-header.kp-glass[data-scrolled="true"] {
+  background: transparent;
+}
+
+/* Language disclosure keeps the same circular key as the theme control. */
+.kp-language-picker { position:relative; display:inline-flex; flex:0 0 auto; }
+.kp-language-dropdown.kp-dropdown.kp-liquid-glass {
+  top:calc(100% + .65rem); right:0; left:auto; z-index:90;
+  width:min(12rem, calc(100vw - 2rem)); padding:.35rem; border-radius:1rem;
+}
+.kp-language-option { display:flex; align-items:center; gap:.6rem; width:100%; text-align:start; font-size:.76rem; font-weight:650; color:var(--ink-secondary); }
+.kp-language-option__code { display:grid; flex:0 0 1.8rem; width:1.8rem; height:1.8rem; place-items:center; border-radius:50%; background:color-mix(in srgb, var(--sage-tint) 75%, transparent); color:var(--sage-dark); font-size:.62rem; font-weight:750; }
+.kp-language-option__check { width:.9rem; height:.9rem; margin-inline-start:auto; color:var(--sage); }
+.kp-language-option[aria-pressed="true"] { background:color-mix(in srgb, var(--sage-tint) 65%, transparent); color:var(--sage-dark); }
+
+/* A softer, more opaque frosted header without changing its contents. */
+.kp-site-header.kp-glass,
+.kp-site-header.kp-glass[data-scrolled="true"] {
+  background:rgba(245, 242, 236, .78);
+  backdrop-filter:blur(26px) saturate(135%);
+  -webkit-backdrop-filter:blur(26px) saturate(135%);
+}
+html[data-theme="dark"] .kp-site-header.kp-glass,
+html[data-theme="dark"] .kp-site-header.kp-glass[data-scrolled="true"] {
+  background:rgba(16, 22, 27, .86);
+}
+/* Keep language choices legible over photographs and heading text. */
+.kp-language-dropdown.kp-dropdown.kp-liquid-glass { background:#fbfaf7; }
+html[data-theme="dark"] .kp-language-dropdown.kp-dropdown.kp-liquid-glass { background:#17211f; }
+
+/* Mobile: a consistent physical order in all languages, with the menu at the
+   right edge; only the labels and the drawer content follow the page's script. */
+@media (max-width:767px) {
+  html[dir="rtl"] .kp-header-layout > .kp-header-actions,
+  .kp-header-actions { direction:ltr; gap:.3rem; }
+  html[dir="rtl"] .kp-header-contact,
+  html[dir="rtl"] .kp-language-dropdown { direction:rtl; }
+  .kp-header-actions .kp-liquid-icon-button { flex:0 0 2.5rem; width:2.5rem; min-width:2.5rem; height:2.5rem; }
+  .kp-drawer { left:auto; right:0; }
+}
+@media (max-width:360px) {
+  .kp-header-actions { gap:.1rem; }
+  .kp-header-actions .kp-liquid-icon-button { flex-basis:2.25rem; width:2.25rem; min-width:2.25rem; height:2.25rem; }
 }

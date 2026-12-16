@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { BrandLockup } from "./brand-logo";
@@ -27,6 +27,7 @@ export function BrandIntro() {
   const [started, setStarted] = useState(false);
   const [active, setActive] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  const skipRef = useRef<HTMLButtonElement>(null);
   const translatedSlides = ta<{ title: string; caption: string }[]>("hero.slides");
   const slides = useMemo(
     () =>
@@ -65,6 +66,7 @@ export function BrandIntro() {
 
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.classList.add("kp-intro-active");
     const timers = [
       window.setTimeout(() => setStarted(true), 360),
       ...INTRO_IMAGES.map((_, index) =>
@@ -79,21 +81,30 @@ export function BrandIntro() {
         760 + (INTRO_IMAGES.length - 1) * STEP_MS + LAST_HOLD_MS + 950,
       ),
     ];
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") dismiss(true);
-    };
-    document.addEventListener("keydown", onKeyDown);
     return () => {
       for (const timer of timers) window.clearTimeout(timer);
-      document.removeEventListener("keydown", onKeyDown);
+      document.documentElement.classList.remove("kp-intro-active");
       document.body.style.overflow = previousOverflow;
     };
   }, [dismiss]);
 
   useEffect(() => {
-    if (visible) return;
-    document.body.style.overflow = "";
-  }, [visible]);
+    if (!visible) {
+      document.documentElement.classList.remove("kp-intro-active");
+      document.body.style.overflow = "";
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") dismiss(true);
+      // The opening is modal: its only action is the visible skip control.
+      if (event.key === "Tab") {
+        event.preventDefault();
+        skipRef.current?.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [dismiss, visible]);
 
   if (!visible) return null;
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
@@ -123,6 +134,7 @@ export function BrandIntro() {
           priority
         />
         <button
+          ref={skipRef}
           type="button"
           autoFocus
           onClick={() => dismiss(true)}

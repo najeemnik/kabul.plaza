@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Cloud,
   CloudDrizzle,
+  CloudOff,
   CloudFog,
   CloudLightning,
   CloudMoon,
@@ -21,18 +22,56 @@ type WeatherState = {
   isDay: boolean;
 };
 
+const DIRECT_WEATHER_URL =
+  "https://api.open-meteo.com/v1/forecast?latitude=34.5553&longitude=69.2075&current=temperature_2m,weather_code,is_day&timezone=Asia%2FKabul&forecast_days=1";
+
+async function requestWeather(
+  url: string,
+  signal: AbortSignal,
+): Promise<WeatherState> {
+  const response = await fetch(url, {
+    signal,
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok) throw new Error("weather");
+  const payload = (await response.json()) as {
+    available?: boolean;
+    temperature?: number;
+    code?: number;
+    isDay?: boolean;
+    current?: {
+      temperature_2m?: number;
+      weather_code?: number;
+      is_day?: number;
+    };
+  };
+  const temperature = payload.available
+    ? payload.temperature
+    : payload.current?.temperature_2m;
+  const code = payload.available ? payload.code : payload.current?.weather_code;
+  const isDay = payload.available
+    ? payload.isDay !== false
+    : payload.current?.is_day !== 0;
+  if (!Number.isFinite(temperature) || !Number.isFinite(code)) {
+    throw new Error("weather");
+  }
+  return {
+    temperature: Math.round(temperature as number),
+    code: code as number,
+    isDay,
+  };
+}
+
 function weatherIcon(code: number, isDay: boolean) {
   const props = { className: "h-4 w-4", strokeWidth: 1.6, "aria-hidden": true } as const;
   if (code === 0 || code === 1) return isDay ? <Sun {...props} /> : <MoonStar {...props} />;
   if (code === 2) return isDay ? <CloudSun {...props} /> : <CloudMoon {...props} />;
   if (code === 3) return <Cloud {...props} />;
   if (code === 45 || code === 48) return <CloudFog {...props} />;
-  if ((code >= 51 && code <= 57) || (code >= 80 && code <= 82)) {
-    return code >= 80 ? <CloudRain {...props} /> : <CloudDrizzle {...props} />;
-  }
-  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) {
-    return <CloudRain {...props} />;
-  }
+  if (code >= 51 && code <= 57) return <CloudDrizzle {...props} />;
+  if (code >= 61 && code <= 67) return <CloudRain {...props} />;
+  if (code >= 80 && code <= 82) return <CloudRain {...props} />;
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
     return <CloudSnow {...props} />;
   }
@@ -58,34 +97,31 @@ export function HeaderClockWeather() {
     let refreshTimer: number | undefined;
 
     const load = async () => {
+      let nextWeather: WeatherState | null = null;
       try {
-        const response = await fetch("/api/public/weather", {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        if (!response.ok) throw new Error("weather");
-        const payload = (await response.json()) as {
-          available?: boolean;
-          temperature?: number;
-          code?: number;
-          isDay?: boolean;
-        };
-        if (
-          !payload.available ||
-          !Number.isFinite(payload.temperature) ||
-          !Number.isFinite(payload.code)
-        ) {
-          throw new Error("weather");
-        }
-        setWeather({
-          temperature: payload.temperature as number,
-          code: payload.code as number,
-          isDay: payload.isDay !== false,
-        });
-        setWeatherUnavailable(false);
-        refreshTimer = window.setTimeout(load, 15 * 60 * 1000);
+        nextWeather = await requestWeather(
+          "/api/public/weather",
+          controller.signal,
+        );
       } catch (error) {
         if ((error as Error).name === "AbortError") return;
+        // The deployed server may not have outbound weather access. The
+        // browser can still read the same fixed-Kabul public endpoint.
+        try {
+          nextWeather = await requestWeather(
+            DIRECT_WEATHER_URL,
+            controller.signal,
+          );
+        } catch (fallbackError) {
+          if ((fallbackError as Error).name === "AbortError") return;
+        }
+      }
+
+      if (nextWeather) {
+        setWeather(nextWeather);
+        setWeatherUnavailable(false);
+        refreshTimer = window.setTimeout(load, 15 * 60 * 1000);
+      } else {
         setWeatherUnavailable(true);
         refreshTimer = window.setTimeout(load, 5 * 60 * 1000);
       }
@@ -108,13 +144,6 @@ export function HeaderClockWeather() {
         timeZone: "Asia/Kabul",
       }).format(now)
     : "--:--:--";
-  const date = now
-    ? new Intl.DateTimeFormat(locale, {
-        day: "numeric",
-        month: "short",
-        timeZone: "Asia/Kabul",
-      }).format(now)
-    : "";
   const weatherLabel = useMemo(() => {
     if (!weather) {
       return weatherUnavailable ? t("weather.unavailable") : t("weather.now");
@@ -132,33 +161,14 @@ export function HeaderClockWeather() {
   }, [t, weather, weatherUnavailable]);
 
   return (
-    <div className="kp-live-strip" aria-label={t("weather.now")}>
-      <div className="kp-live-strip__time">
-        <span className="kp-live-strip__pulse" aria-hidden />
-        <time className="nums-latin" dateTime={now?.toISOString()} suppressHydrationWarning>
-          {time}
-        </time>
-        <span className="kp-live-strip__date" suppressHydrationWarning>
-          {date}
-        </span>
-      </div>
-      <span className="kp-live-strip__divider" aria-hidden />
-      <div
-        className="kp-live-strip__weather"
-        title={
-          weatherUnavailable ? t("weather.unavailable") : `${t("weather.now")}: ${weatherLabel}`
-        }
-      >
-        {weather ? (
-          weatherIcon(weather.code, weather.isDay)
-        ) : (
-          <Cloud className="h-4 w-4" strokeWidth={1.6} aria-hidden />
-        )}
-        <span className="nums-latin">
-          {weather ? `${weather.temperature}°` : "—°"}
-        </span>
-        <span className="kp-live-strip__condition">{weatherLabel}</span>
-      </div>
+    <div className="kp-brand-clock" aria-label={t("weather.location")}>
+      <time dir="ltr" dateTime={now?.toISOString()}>{time}</time>
+      <span className="kp-brand-clock__weather" role="img" aria-label={weatherLabel} title={weatherLabel}>
+        {weather ? weatherIcon(weather.code, weather.isDay) : <CloudOff className="h-4 w-4" aria-hidden />}
+      </span>
+      <span className="kp-brand-clock__temperature" dir="ltr" aria-label={weather ? `${weather.temperature}°C` : t("weather.unavailable")}>
+        {weather ? `${weather.temperature}°` : "—°"}
+      </span>
     </div>
   );
 }

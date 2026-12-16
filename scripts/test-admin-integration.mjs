@@ -582,6 +582,19 @@ async function main() {
     });
     assert.equal(hero.status, 200, JSON.stringify(hero.payload));
 
+    const heroText = await request("/api/admin/content", {
+      method: "PUT", session: content,
+      body: { key: "hero", locale: "en", published: true, value: {
+        slides: [], heroCopy: { headline: "A new headline", galleryButton: "Our photos", communitiesValue: "7", communitiesLabel: "Our communities", warrantyValue: "3", warrantySuffix: "yr", warrantyLabel: "Warranty", deedsValue: "95", deedsSuffix: "%", deedsLabel: "Verified deeds" },
+      } },
+    });
+    assert.equal(heroText.status, 200, JSON.stringify(heroText.payload));
+    const invalidHeroText = await request("/api/admin/content", {
+      method: "PUT", session: content,
+      body: { key: "hero", locale: "en", published: true, value: { slides: [], heroCopy: { headline: "x".repeat(181) } } },
+    });
+    assert.equal(invalidHeroText.status, 400);
+
     const faq = await request("/api/admin/content", {
       method: "PUT",
       session: content,
@@ -637,6 +650,7 @@ async function main() {
         locale: "en",
         published: true,
         value: {
+          youtubeUrl: "https://www.youtube.com/watch?v=M7lc1UVf-VE",
           items: [
             {
               image: "/images/hero-tower.jpg",
@@ -649,6 +663,22 @@ async function main() {
     });
     assert.equal(gallery.status, 200, JSON.stringify(gallery.payload));
 
+    const backgrounds = await request("/api/admin/content", {
+      method: "PUT", session: content,
+      body: { key: "backgrounds", locale: "en", published: true, value: { about: "/images/hero-tower.jpg", communities: "/images/hero-courtyard.jpg" } },
+    });
+    assert.equal(backgrounds.status, 200, JSON.stringify(backgrounds.payload));
+    const badYoutube = await request("/api/admin/content", {
+      method: "PUT", session: content,
+      body: { key: "gallery", locale: "en", published: true, value: { items: [], youtubeUrl: "https://youtube.com.evil.example/watch?v=M7lc1UVf-VE" } },
+    });
+    assert.equal(badYoutube.status, 400);
+    const badBackground = await request("/api/admin/content", {
+      method: "PUT", session: content,
+      body: { key: "backgrounds", locale: "en", published: true, value: { about: "https://evil.example/image.jpg" } },
+    });
+    assert.equal(badBackground.status, 400);
+
     const publicFa = await request("/api/public/content?locale=fa");
     assert.equal(publicFa.status, 200);
     assert.equal(publicFa.payload.content.hero.slides[0].title, "اسلاید مدیریت‌شده");
@@ -656,6 +686,12 @@ async function main() {
     assert.equal(publicEn.payload.content.faq.items[0].question, "Can I schedule a visit?");
     assert.equal(publicEn.payload.content.social.items[0].platform, "Instagram");
     assert.equal(publicEn.payload.content.company.title, "Built around better living");
+    assert.equal(publicEn.payload.content.hero.heroCopy.headline, "A new headline");
+    assert.equal(publicEn.payload.content.hero.heroCopy.communitiesValue, "7");
+    assert.equal(publicEn.payload.content.hero.heroCopy.warrantyValue, "3");
+    assert.equal(publicFa.payload.content.hero.heroCopy.headline, "");
+    assert.equal(publicEn.payload.content.backgrounds.about, "/images/hero-tower.jpg");
+    assert.equal(publicEn.payload.content.gallery.youtubeUrl, "https://www.youtube.com/watch?v=M7lc1UVf-VE");
     assert.equal(
       publicEn.payload.content.gallery.items[0].caption,
       "Managed gallery view",

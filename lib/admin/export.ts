@@ -39,6 +39,19 @@ function isMoneyColumn(key: string): boolean {
   return key === "salePrice" || key === "amount";
 }
 
+// Spreadsheet applications treat cells beginning with =, +, - or @ as
+// formulas, including strings that originated in public inquiry forms. A
+// leading apostrophe keeps the exact value visible while forcing plain text.
+function spreadsheetText(value: string): string {
+  return /^[\s]*[=+\-@]/.test(value) ? `'${value}` : value;
+}
+
+function spreadsheetValue(
+  value: string | number | null,
+): string | number | null {
+  return typeof value === "string" ? spreadsheetText(value) : value;
+}
+
 export async function reportToXlsx(
   report: ReportResult,
   locale: "fa" | "en" | "ps",
@@ -101,7 +114,7 @@ export async function reportToXlsx(
         values[column.key] =
           isMoneyColumn(column.key) && typeof value === "number"
             ? formatCurrencyAmount(value, locale, report.currency)
-            : value;
+            : spreadsheetValue(value);
       }
       const added = sheet.addRow(values);
       added.eachCell((cell) => {

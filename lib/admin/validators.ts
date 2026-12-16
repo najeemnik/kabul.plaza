@@ -1,3 +1,5 @@
+import { HERO_COPY_KEYS, HERO_COPY_MAX } from "@/lib/hero-copy";
+import { youtubeId } from "@/lib/youtube";
 import { z } from "zod";
 import { isValidDateOnly } from "./dates";
 
@@ -186,7 +188,12 @@ const localImage = z
     "Use an uploaded media path or a local /images/ path",
   );
 
+const heroCopySchema = z.object(Object.fromEntries(
+  HERO_COPY_KEYS.map((key) => [key, z.string().trim().max(HERO_COPY_MAX[key]).default("")]),
+)).prefault({});
+
 const heroSchema = z.object({
+  heroCopy: heroCopySchema,
   slides: z
     .array(
       z.object({
@@ -198,10 +205,12 @@ const heroSchema = z.object({
         ctaHref: publicUrlOrPath(500, true).default(""),
       }),
     )
-    .max(12),
+    .max(12)
+    .default([]),
 });
 
 const gallerySchema = z.object({
+  youtubeUrl: z.string().trim().max(500).refine((url) => !url || !!youtubeId(url), "Use a valid HTTPS YouTube video URL").default(""),
   items: z
     .array(
       z.object({
@@ -272,6 +281,7 @@ const faqSchema = z.object({
 
 export const CONTENT_KEYS = [
   "hero",
+  "backgrounds",
   "gallery",
   "company",
   "services",
@@ -284,6 +294,7 @@ export type ContentKey = (typeof CONTENT_KEYS)[number];
 
 export const ContentSchemas: Record<ContentKey, z.ZodTypeAny> = {
   hero: heroSchema,
+  backgrounds: z.object({ about: localImage.default(""), communities: localImage.default(""), resources: localImage.default(""), land: localImage.default(""), gallery: localImage.default("") }),
   gallery: gallerySchema,
   company: companySchema,
   services: servicesSchema,

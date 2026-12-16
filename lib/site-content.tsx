@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useI18n } from "./i18n";
+import type { HeroCopy } from "./hero-copy";
 import {
   DEFAULT_SETTINGS,
   formatCurrencyAmount,
@@ -33,8 +34,9 @@ export interface GalleryContentItem {
 }
 
 export interface PublicContent {
-  hero?: { slides: HeroSlide[] };
-  gallery?: { items: GalleryContentItem[] };
+  hero?: { slides: HeroSlide[]; heroCopy?: Partial<HeroCopy> };
+  backgrounds?: { about?: string; communities?: string; resources?: string; land?: string; gallery?: string };
+  gallery?: { items: GalleryContentItem[]; youtubeUrl?: string };
   company?: {
     title: string;
     body: string;

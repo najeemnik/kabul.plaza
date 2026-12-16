@@ -30,6 +30,7 @@ export function Hero() {
   const { t, ta, lang } = useI18n();
   const { projectList, scrollTo, openLand, selectProject } = useUI();
   const { content, settings } = useSiteContent();
+  const copy = content.hero?.heroCopy;
   const translatedSlides = ta<{ title: string; caption: string }[]>("hero.slides");
   const managedSlides = (content.hero?.slides ?? []).filter(
     (slide) => slide.title || slide.subtitle || slide.image,
@@ -86,7 +87,7 @@ export function Hero() {
     <section
       id="hero"
       className="relative isolate min-h-[680px] overflow-hidden bg-[#101522] text-white"
-      aria-label={t("hero.eyebrow")}
+      aria-label={copy?.eyebrow || t("hero.eyebrow")}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -96,7 +97,7 @@ export function Hero() {
         className="absolute inset-0 -z-20"
         role="group"
         aria-roledescription="carousel"
-        aria-label={t("hero.eyebrow")}
+        aria-label={copy?.eyebrow || t("hero.eyebrow")}
         tabIndex={0}
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft") {
@@ -134,15 +135,21 @@ export function Hero() {
               )}
               aria-hidden={!active}
             >
-              <div key={`${src}-${active}`} className={cn("absolute inset-0", active && "kp-kenburns")}>
-                <Image
-                  src={src}
-                  alt={managedSlides[slideIndex]?.imageAlt || slide.title || "Kabul Plaza"}
-                  fill
-                  priority={slideIndex === 0}
-                  sizes="100vw"
-                  className="object-cover object-center"
-                />
+              <div key={`${src}-${active}`} className="kp-hero-parallax absolute inset-0">
+                <div className={cn("absolute inset-0", active && "kp-kenburns")}>
+                  <Image
+                    src={src}
+                    alt={
+                      managedSlides[slideIndex]?.imageAlt ||
+                      slide.title ||
+                      "Kabul Plaza"
+                    }
+                    fill
+                    priority={slideIndex === 0}
+                    sizes="100vw"
+                    className="object-cover object-center"
+                  />
+                </div>
               </div>
             </div>
           );
@@ -153,20 +160,20 @@ export function Hero() {
         aria-hidden
       />
 
-      <div className="kp-container relative flex min-h-[680px] h-[calc(100svh-116px)] max-h-[960px] flex-col justify-end pb-8 pt-24 md:pb-10 md:pt-28">
+      <div className="kp-container kp-hero-content relative flex min-h-[680px] h-[calc(100svh-116px)] max-h-[960px] flex-col justify-end pb-8 pt-24 md:pb-10 md:pt-28">
         <div className="max-w-4xl">
           <div className="flex items-center gap-3">
             <span className="h-px w-9 bg-[#e2bd67]" aria-hidden />
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/75 md:text-[11px]">
-              {t("hero.eyebrow")}
+              {copy?.eyebrow || t("hero.eyebrow")}
             </span>
           </div>
           <h1 className="mt-5 font-display text-[clamp(2.8rem,7vw,6.4rem)] font-medium leading-[0.98] tracking-[-0.065em] text-white">
             <span className="mb-3 block text-[0.62em] font-semibold tracking-[-0.045em] text-[#e8c97f]">
-              {t("hero.brand")}
+              {copy?.brand || t("hero.brand")}
             </span>
             <span key={`${activeIndex}-${lang}`} className="block kp-hero-title">
-              {t("hero.titleA")} {t("hero.titleB")}
+              {copy?.headline || `${t("hero.titleA")} ${t("hero.titleB")}`}
             </span>
           </h1>
           <p className="mt-6 max-w-2xl text-sm leading-7 text-white/80 md:text-base md:leading-8">
@@ -175,7 +182,7 @@ export function Hero() {
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => scrollTo("gallery")} className={buttonClasses("light", "lg")}>
               <Images className="h-4 w-4" aria-hidden />
-              {t("hero.ctaGallery")}
+              {copy?.galleryButton || t("hero.ctaGallery")}
             </button>
             <button
               type="button"
@@ -183,7 +190,7 @@ export function Hero() {
               className="inline-flex items-center justify-center gap-2 rounded-full border border-white/45 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-white/80 hover:bg-white/20"
             >
               <Map className="h-4 w-4" aria-hidden />
-              {t("hero.ctaMap")}
+              {copy?.mapButton || t("hero.ctaMap")}
             </button>
             <button
               type="button"
@@ -191,7 +198,7 @@ export function Hero() {
               className="inline-flex items-center gap-2 px-3 py-3 text-sm font-semibold text-white/85 transition-colors hover:text-[#e8c97f]"
             >
               <Building2 className="h-4 w-4" aria-hidden />
-              {t("hero.ctaBuild")}
+              {copy?.buildButton || t("hero.ctaBuild")}
             </button>
           </div>
         </div>
@@ -199,30 +206,30 @@ export function Hero() {
         <div className="mt-10 flex flex-col gap-6 border-t border-white/20 pt-6 lg:flex-row lg:items-end lg:justify-between">
           <dl className="grid max-w-2xl grid-cols-3 gap-5">
             <div>
-              <dt className="sr-only">{t("hero.statCommunities")}</dt>
+              <dt className="sr-only">{copy?.communitiesLabel || t("hero.statCommunities")}</dt>
               <dd className="nums-latin text-2xl font-semibold text-white md:text-3xl">
-                {projectList.length}
+                {copy?.communitiesValue || projectList.length}
               </dd>
               <dd className="mt-1 text-[10px] leading-5 text-white/65 md:text-[11px]">
-                {t("hero.statCommunities")}
+                {copy?.communitiesLabel || t("hero.statCommunities")}
               </dd>
             </div>
             <div>
-              <dt className="sr-only">{t("hero.statWarranty")}</dt>
+              <dt className="sr-only">{copy?.warrantyLabel || t("hero.statWarranty")}</dt>
               <dd className="nums-latin text-2xl font-semibold text-white md:text-3xl">
-                2<span className="text-[#e8c97f]">{t("hero.yearShort")}</span>
+                {copy?.warrantyValue || "2"}<span className="text-[#e8c97f]">{copy?.warrantySuffix || t("hero.yearShort")}</span>
               </dd>
               <dd className="mt-1 text-[10px] leading-5 text-white/65 md:text-[11px]">
-                {t("hero.statWarranty")}
+                {copy?.warrantyLabel || t("hero.statWarranty")}
               </dd>
             </div>
             <div>
-              <dt className="sr-only">{t("hero.statDeeds")}</dt>
+              <dt className="sr-only">{copy?.deedsLabel || t("hero.statDeeds")}</dt>
               <dd className="nums-latin text-2xl font-semibold text-white md:text-3xl">
-                100<span className="text-[#e8c97f]">%</span>
+                {copy?.deedsValue || "100"}<span className="text-[#e8c97f]">{copy?.deedsSuffix || "%"}</span>
               </dd>
               <dd className="mt-1 text-[10px] leading-5 text-white/65 md:text-[11px]">
-                {t("hero.statDeeds")}
+                {copy?.deedsLabel || t("hero.statDeeds")}
               </dd>
             </div>
           </dl>

@@ -1,3 +1,4 @@
+import { ScrollExperience } from "@/components/scroll-experience";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getPublicProjects } from "@/lib/public-projects";
@@ -36,6 +37,7 @@ export default async function AboutPage() {
         </main>
         <Footer />
         <FloatingWhatsApp />
+        <ScrollExperience />
       </SiteContentProvider>
     </UIProvider>
   );

@@ -15,14 +15,18 @@ export function cn(...values: Array<string | false | null | undefined>) {
   return values.filter(Boolean).join(" ");
 }
 
+export type RevealEffect = "rise" | "left" | "right" | "zoom" | "curtain";
+
 export function Reveal({
   children,
   className,
   delay = 0,
+  effect = "rise",
 }: {
   children: ReactNode;
   className?: string;
   delay?: number;
+  effect?: RevealEffect;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -33,7 +37,7 @@ export function Reveal({
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            window.setTimeout(() => entry.target.classList.add("kp-visible"), delay);
+            entry.target.classList.add("kp-visible");
             observer.unobserve(entry.target);
           }
         }
@@ -45,7 +49,12 @@ export function Reveal({
   }, [delay]);
 
   return (
-    <div ref={ref} className={cn("kp-fade-up", className)}>
+    <div
+      ref={ref}
+      data-effect={effect}
+      style={{ "--kp-reveal-delay": `${delay}ms` } as React.CSSProperties}
+      className={cn("kp-fade-up", className)}
+    >
       {children}
     </div>
   );
@@ -80,11 +89,11 @@ export function SectionHeading({
           align === "center" && "justify-center",
         )}
       >
-        <span className="h-px w-10 bg-sage-brand" aria-hidden />
+        <span className="kp-heading-rule h-px w-10 bg-sage-brand" aria-hidden />
         <span className="text-xs font-bold uppercase tracking-[0.18em] text-sage-brand">
           {eyebrow}
         </span>
-        <span className="h-px w-10 bg-sage-brand" aria-hidden />
+        <span className="kp-heading-rule h-px w-10 bg-sage-brand" aria-hidden />
       </div>
       <h2 id={titleId} className="font-display text-3xl leading-[1.15] text-slate-brand md:text-[2.6rem]">
         {title}
