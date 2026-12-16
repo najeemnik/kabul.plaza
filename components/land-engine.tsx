@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { formatNumber } from "@/data/projects";
 import { useI18n } from "@/lib/i18n";
+import { useSiteContact, whatsappHref } from "@/lib/site-content";
 import { useUI, type LandTab } from "@/lib/ui-context";
 import {
   Button,
@@ -80,6 +81,7 @@ const initialForm: LandFormState = {
 
 export function LandEngine() {
   const { t, ta, lang } = useI18n();
+  const contact = useSiteContact();
   const { landTab, setLandTab } = useUI();
   const [plotArea, setPlotArea] = useState(1200);
   const [floors, setFloors] = useState(10);
@@ -738,7 +740,7 @@ export function LandEngine() {
                   {t("hero.ctaBuild")}
                 </p>
                 <a
-                  href="https://wa.me/937822222279"
+                  href={whatsappHref(contact.whatsapp || contact.phone)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-[#A7D7C5] transition-colors hover:text-white"

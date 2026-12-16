@@ -17,6 +17,7 @@ import {
   isJsonRequest,
   okResponse,
   parseJsonBody,
+  readLimitedBody,
   sanitizeString,
 } from "@/lib/security";
 
@@ -102,8 +103,14 @@ export async function POST(request: NextRequest) {
   });
   if (!guard.ok) return guard.response;
 
+  // Limit the entire multipart body before parsing; file.size alone is too
+  // late and does not account for extra fields or chunked uploads.
+  const upload = await readLimitedBody(request, 81 * 1024 * 1024);
+  if (!upload.ok) return upload.response;
   try {
-    const form = await request.formData();
+    const form = await new Response(upload.data, {
+      headers: { "Content-Type": request.headers.get("content-type") || "" },
+    }).formData();
     const file = form.get("file");
     if (!(file instanceof File)) return errorResponse("A file is required", 400);
 

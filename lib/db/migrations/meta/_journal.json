@@ -29,6 +29,13 @@
       "when": 1796415002089,
       "tag": "0003_phase02_sale_price_bigint",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796500000000,
+      "tag": "0004_fix_gulbahar_dari_seed",
+      "breakpoints": true
     }
   ]
 }

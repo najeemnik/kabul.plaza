@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { startOfKabulDay } from "@/lib/admin/dates";
 import { guardApi } from "@/lib/admin/guard";
 import { getDb } from "@/lib/db";
+import { hasPermission } from "@/lib/rbac";
 import {
   auditLogs,
   landRegistrations,
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
         .select({ total: sql<number>`count(*)::int` })
         .from(portalRequests)
         .where(gte(portalRequests.createdAt, startToday)),
-      db
+      hasPermission(guard.session.role, "audit:read") ? db
         .select({
           id: auditLogs.id,
           action: auditLogs.action,
@@ -68,7 +69,7 @@ export async function GET(request: NextRequest) {
         .from(auditLogs)
         .where(isNotNull(auditLogs.actorUserId))
         .orderBy(desc(auditLogs.createdAt))
-        .limit(10),
+        .limit(10) : Promise.resolve([]),
     ]);
 
     return okResponse({

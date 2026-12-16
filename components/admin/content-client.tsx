@@ -158,7 +158,7 @@ const emptyEntries = () => {
 };
 
 export function ContentClient() {
-  const { t } = useAdminI18n();
+  const { t, locale: uiLocale } = useAdminI18n();
   const { notify, user } = useAdmin();
   const [entries, setEntries] = useState<Record<string, Entry>>(emptyEntries);
   const [activeKey, setActiveKey] = useState<ContentKey>("hero");
@@ -247,7 +247,7 @@ export function ContentClient() {
   const labels: Record<ContentKey, string> = useMemo(
     () => ({
       hero: t("content.hero"),
-      backgrounds: locale === "fa" ? "پس‌زمینهٔ بخش‌ها" : locale === "ps" ? "د برخو شالیدونه" : "Section backgrounds",
+      backgrounds: uiLocale === "fa" ? "پس‌زمینهٔ بخش‌ها" : uiLocale === "ps" ? "د برخو شالیدونه" : "Section backgrounds",
       gallery: t("content.gallery"),
       company: t("content.company"),
       services: t("content.services"),
@@ -255,7 +255,7 @@ export function ContentClient() {
       social: t("content.social"),
       faq: t("content.faq"),
     }),
-    [t, locale],
+    [t, uiLocale],
   );
 
   if (loading) return <LoadingBlock label={t("common.loading")} />;
@@ -276,11 +276,11 @@ export function ContentClient() {
     editor = (
       <div className="space-y-4">
         <Card className="p-4 md:p-5">
-          <h3 className="text-sm font-bold text-slate-brand">{locale === "fa" ? "متن و آمار صفحهٔ اصلی" : locale === "ps" ? "د لومړي مخ متن او شمېرې" : "Homepage heading, buttons and statistics"}</h3>
-          <p className="mt-2 text-xs leading-6 text-ink-muted">{locale === "fa" ? "هر بخش را برای زبان انتخاب‌شده بنویسید. خانهٔ خالی متن پیش‌فرض را نشان می‌دهد؛ عدد پروژه‌ها در حالت خالی از پروژه‌های منتشرشده محاسبه می‌شود." : locale === "ps" ? "د ټاکل شوې ژبې متن ولیکئ؛ تش ځای اصلي متن ښيي او د پروژو تش شمېر په اتومات ډول حسابېږي." : "Edit the selected language. Blank fields use the default; a blank community count is calculated from published projects."}</p>
+          <h3 className="text-sm font-bold text-slate-brand">{uiLocale === "fa" ? "متن و آمار صفحهٔ اصلی" : uiLocale === "ps" ? "د لومړي مخ متن او شمېرې" : "Homepage heading, buttons and statistics"}</h3>
+          <p className="mt-2 text-xs leading-6 text-ink-muted">{uiLocale === "fa" ? "هر بخش را برای زبان انتخاب‌شده بنویسید. خانهٔ خالی متن پیش‌فرض را نشان می‌دهد؛ عدد پروژه‌ها در حالت خالی از پروژه‌های منتشرشده محاسبه می‌شود." : uiLocale === "ps" ? "د ټاکل شوې ژبې متن ولیکئ؛ تش ځای اصلي متن ښيي او د پروژو تش شمېر په اتومات ډول حسابېږي." : "Edit the selected language. Blank fields use the default; a blank community count is calculated from published projects."}</p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {HERO_COPY_KEYS.map((key) => (
-              <Field key={key} label={HERO_COPY_LABELS[key][locale]}>
+              <Field key={key} label={HERO_COPY_LABELS[key][uiLocale]}>
                 <Input value={value.heroCopy[key]} maxLength={HERO_COPY_MAX[key]} onChange={(event) => patchValue((draft) => { draft.heroCopy[key] = event.target.value; })} />
               </Field>
             ))}
@@ -371,7 +371,7 @@ export function ContentClient() {
   } else if (activeKey === "backgrounds") {
     editor = (
       <div className="space-y-4">
-        <p className="text-xs text-ink-muted">{locale === "fa" ? "عکس را در رسانه بارگذاری کنید؛ سپس برای هر بخش انتخاب و منتشر کنید. برای هر زبان جداگانه تنظیم شود." : "Upload images in Media, select them for each section, and publish for each language."}</p>
+        <p className="text-xs text-ink-muted">{uiLocale === "fa" ? "عکس را در رسانه بارگذاری کنید؛ سپس برای هر بخش انتخاب و منتشر کنید. برای هر زبان جداگانه تنظیم شود." : uiLocale === "ps" ? "انځورونه په رسنیو کې پورته کړئ، د هرې برخې لپاره یې وټاکئ او د هرې ژبې لپاره یې خپاره کړئ." : "Upload images in Media, select them for each section, and publish for each language."}</p>
         {(["about", "communities", "resources", "land", "gallery"] as const).map((section) => (
           <Field key={section} label={section}>
             <Input dir="ltr" value={value[section] ?? ""} maxLength={1000} placeholder="/api/media/file/…" onChange={(event) => patchValue((draft) => { draft[section] = event.target.value; })} />
@@ -394,9 +394,9 @@ export function ContentClient() {
             {t("media.title")}
           </a>
         </p>
-        <Field label={locale === "fa" ? "لینک ویدیوی یوتیوب گالری" : locale === "ps" ? "د ګالري یوټیوب لینک" : "Gallery YouTube video URL"}>
+        <Field label={uiLocale === "fa" ? "لینک ویدیوی یوتیوب گالری" : uiLocale === "ps" ? "د ګالري یوټیوب لینک" : "Gallery YouTube video URL"}>
           <Input type="url" dir="ltr" value={value.youtubeUrl ?? ""} maxLength={500} placeholder="https://www.youtube.com/watch?v=…" onChange={(event) => patchValue((draft) => { draft.youtubeUrl = event.target.value; })} />
-          <p className="mt-2 text-xs text-ink-muted">{locale === "fa" ? "ویدیو را در یوتیوب عمومی یا فهرست‌نشده بارگذاری کنید، لینک را اینجا وارد و محتوا را منتشر کنید. برای حذف، لینک را خالی کنید." : locale === "ps" ? "ویډیو یوټیوب ته پورته کړئ، لینک دلته ورکړئ او خپور یې کړئ." : "Upload a public or unlisted video to YouTube, paste its link here and publish. Clear the link to remove it."}</p>
+          <p className="mt-2 text-xs text-ink-muted">{uiLocale === "fa" ? "ویدیو را در یوتیوب عمومی یا فهرست‌نشده بارگذاری کنید، لینک را اینجا وارد و محتوا را منتشر کنید. برای حذف، لینک را خالی کنید." : uiLocale === "ps" ? "ویډیو یوټیوب ته پورته کړئ، لینک دلته ورکړئ او خپور یې کړئ." : "Upload a public or unlisted video to YouTube, paste its link here and publish. Clear the link to remove it."}</p>
         </Field>
         {value.items.map((item, index) => (
           <Card key={index} className="p-4">

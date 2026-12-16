@@ -35,75 +35,83 @@ export async function PATCH(request: NextRequest, context: Context) {
 
   try {
     const db = await getDb();
-    const [existing] = await db
-      .select()
-      .from(units)
-      .where(eq(units.id, params.data.id))
-      .limit(1);
-    if (!existing) return errorResponse("Unit not found", 404);
+    const result = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(units)
+        .where(eq(units.id, params.data.id))
+        .limit(1)
+        .for("update");
+      if (!existing) return { error: "Unit not found", status: 404 } as const;
 
-    const data = parsed.data;
-    if (data.projectId !== undefined) {
-      const [project] = await db
-        .select({ id: projects.id })
-        .from(projects)
-        .where(eq(projects.id, data.projectId))
-        .limit(1);
-      if (!project) return errorResponse("Project not found", 404);
-    }
-    const nextStatus = data.status ?? existing.status;
-    const nextSalePrice =
-      data.salePrice !== undefined ? data.salePrice : existing.salePrice;
-    if (nextStatus === "sold" && (!nextSalePrice || nextSalePrice <= 0)) {
-      return errorResponse("A recorded sale price is required for sold units", 400);
-    }
-    if (
-      nextStatus !== "sold" &&
-      ((data.salePrice !== undefined && data.salePrice !== null) ||
-        (data.soldAt !== undefined && data.soldAt !== null))
-    ) {
-      return errorResponse("Sale price and sale date are only valid for sold units", 400);
-    }
+      const data = parsed.data;
+      if (data.projectId !== undefined) {
+        const [project] = await tx
+          .select({ id: projects.id })
+          .from(projects)
+          .where(eq(projects.id, data.projectId))
+          .limit(1);
+        if (!project) return { error: "Project not found", status: 404 } as const;
+      }
+      const nextStatus = data.status ?? existing.status;
+      const nextSalePrice =
+        data.salePrice !== undefined ? data.salePrice : existing.salePrice;
+      if (nextStatus === "sold" && (!nextSalePrice || nextSalePrice <= 0)) {
+        return { error: "A recorded sale price is required for sold units", status: 400 } as const;
+      }
+      if (
+        nextStatus !== "sold" &&
+        ((data.salePrice !== undefined && data.salePrice !== null) ||
+          (data.soldAt !== undefined && data.soldAt !== null))
+      ) {
+        return { error: "Sale price and sale date are only valid for sold units", status: 400 } as const;
+      }
 
-    const update: Partial<typeof units.$inferInsert> = {
-      updatedAt: new Date(),
-    };
-    if (data.projectId !== undefined) update.projectId = data.projectId;
-    if (data.code !== undefined) update.code = sanitizeString(data.code).toUpperCase();
-    if (data.floor !== undefined) update.floor = data.floor;
-    if (data.areaSqm !== undefined) update.areaSqm = data.areaSqm;
-    if (data.pricePerSqm !== undefined) update.pricePerSqm = data.pricePerSqm;
-    if (data.bedrooms !== undefined) update.bedrooms = data.bedrooms;
-    if (data.notes !== undefined) {
-      update.notes = data.notes ? sanitizeString(data.notes) : null;
-    }
-    if (data.status !== undefined) {
-      update.status = data.status;
-      if (data.status === "sold") {
-        update.salePrice = nextSalePrice;
-        update.soldAt = data.soldAt
-          ? new Date(data.soldAt)
-          : existing.soldAt ?? new Date();
+      const update: Partial<typeof units.$inferInsert> = {
+        updatedAt: new Date(),
+      };
+      if (data.projectId !== undefined) update.projectId = data.projectId;
+      if (data.code !== undefined) update.code = sanitizeString(data.code).toUpperCase();
+      if (data.floor !== undefined) update.floor = data.floor;
+      if (data.areaSqm !== undefined) update.areaSqm = data.areaSqm;
+      if (data.pricePerSqm !== undefined) update.pricePerSqm = data.pricePerSqm;
+      if (data.bedrooms !== undefined) update.bedrooms = data.bedrooms;
+      if (data.notes !== undefined) {
+        update.notes = data.notes ? sanitizeString(data.notes) : null;
+      }
+      if (data.status !== undefined) {
+        update.status = data.status;
+        if (data.status === "sold") {
+          update.salePrice = nextSalePrice;
+          update.soldAt = data.soldAt
+            ? new Date(data.soldAt)
+            : existing.soldAt ?? new Date();
+        } else {
+          update.salePrice = null;
+          update.soldAt = null;
+        }
       } else {
-        update.salePrice = null;
-        update.soldAt = null;
+        if (data.salePrice !== undefined) update.salePrice = data.salePrice;
+        if (data.soldAt !== undefined) {
+          if (nextStatus === "sold" && data.soldAt === null) {
+            return { error: "A sale date is required for sold units", status: 400 } as const;
+          }
+          update.soldAt = data.soldAt ? new Date(data.soldAt) : null;
+        }
       }
-    } else if (data.salePrice !== undefined) {
-      update.salePrice = data.salePrice;
-      if (data.soldAt !== undefined) {
-        update.soldAt = data.soldAt ? new Date(data.soldAt) : null;
-      }
-    }
 
-    await db.update(units).set(update).where(eq(units.id, existing.id));
+      await tx.update(units).set(update).where(eq(units.id, existing.id));
+      return { from: existing.status, to: nextStatus } as const;
+    });
+    if (result.error) return errorResponse(result.error, result.status);
     await writeAuditLog({
       action: "admin.unit.update",
       outcome: "success",
       ...actor(guard.session),
       entityType: "unit",
-      entityId: existing.id,
+      entityId: params.data.id,
       request,
-      metadata: { from: existing.status, to: nextStatus },
+      metadata: { from: result.from, to: result.to },
     });
     return okResponse({ updated: true });
   } catch (error) {

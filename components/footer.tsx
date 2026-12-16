@@ -28,7 +28,7 @@ import { Monogram } from "./ui";
 const SOCIAL_DEFAULTS = [
   {
     platform: "Facebook",
-    url: "https://www.facebook.com/",
+    url: "https://www.facebook.com/kabul.plazaa",
     Icon: FacebookIcon,
   },
   {

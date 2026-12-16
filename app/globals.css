@@ -2311,13 +2311,13 @@ html[data-theme="dark"] .kp-language-dropdown.kp-dropdown.kp-liquid-glass { back
   .kp-site-header { margin-inline:clamp(14px, 3vw, 40px); }
   .kp-header-layout { min-height:56px; }
   .kp-header-brand { padding-block:8px; }
-  .kp-mobile-clock { display:flex; flex:1 1 32px; min-width:32px; justify-content:center; align-items:center; }
-  .kp-mobile-clock__dial { position:relative; display:block; flex:none; width:37px; height:37px; border:1px solid #b88732; border-radius:50%; background:#f8f6f1; box-shadow:inset 0 0 0 2px #fff, 0 2px 6px rgba(32,68,56,.12); }
+  .kp-mobile-clock { display:flex; flex:1 1 42px; min-width:42px; justify-content:center; align-items:center; }
+  .kp-mobile-clock__dial { position:relative; display:block; flex:none; width:42px; height:42px; border:1px solid #b88732; border-radius:50%; background:#f8f6f1; box-shadow:inset 0 0 0 2px #fff, 0 2px 6px rgba(32,68,56,.12); }
   .kp-mobile-clock__marks { position:absolute; inset:4px; border-radius:50%; background:repeating-conic-gradient(#b88732 0deg 2deg, transparent 2deg 30deg); mask:radial-gradient(transparent 60%, #000 62%); -webkit-mask:radial-gradient(transparent 60%, #000 62%); }
   .kp-mobile-clock__hand { position:absolute; left:50%; bottom:50%; transform-origin:50% 100%; border-radius:3px; background:#204438; }
-  .kp-mobile-clock__hand--hour { width:2px; height:8px; }
-  .kp-mobile-clock__hand--minute { width:1.5px; height:12px; }
-  .kp-mobile-clock__hand--second { width:1px; height:12px; background:#b88732; }
+  .kp-mobile-clock__hand--hour { width:2px; height:10px; }
+  .kp-mobile-clock__hand--minute { width:1.5px; height:14px; }
+  .kp-mobile-clock__hand--second { width:1px; height:14px; background:#b88732; }
   .kp-mobile-clock__pin { position:absolute; width:4px; height:4px; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:50%; background:#b88732; }
 }
 

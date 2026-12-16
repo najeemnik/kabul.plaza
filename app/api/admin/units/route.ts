@@ -76,6 +76,9 @@ export async function POST(request: NextRequest) {
   if (data.status === "sold" && (!data.salePrice || data.salePrice <= 0)) {
     return errorResponse("A recorded sale price is required for sold units", 400);
   }
+  if (data.status !== "sold" && (data.salePrice != null || data.soldAt != null)) {
+    return errorResponse("Sale price and sale date are only valid for sold units", 400);
+  }
 
   try {
     const db = await getDb();

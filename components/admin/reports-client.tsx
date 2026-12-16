@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BarChart3, Download, FileSpreadsheet, FileText, RefreshCw } from "lucide-react";
-import { api, formatNumber, tError } from "@/lib/admin/client";
+import { ApiError, api, formatNumber, tError } from "@/lib/admin/client";
 import { useAdminI18n, type AdminLocale } from "@/lib/admin/i18n";
 import { hasPermission } from "@/lib/rbac";
+import { reportLabel } from "@/lib/admin/report-labels";
 import { useAdmin } from "./admin-provider";
 import {
   Button,
@@ -118,7 +119,7 @@ export function ReportsClient() {
         } catch {
           // A non-JSON error is handled by the status below.
         }
-        throw new Error(message);
+        throw new ApiError(message, response.status);
       }
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
@@ -133,7 +134,7 @@ export function ReportsClient() {
       window.setTimeout(() => URL.revokeObjectURL(url), 1500);
       notify(t("common.success"), "success");
     } catch (error) {
-      notify(error instanceof Error ? error.message : t("common.error"), "error");
+      notify(tError(error, t as never), "error");
     } finally {
       setExporting(null);
     }
@@ -193,7 +194,7 @@ export function ReportsClient() {
           <Field label={t("common.status")}>
             <Select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>
               <option value="">{t("common.all")}</option>
-              {statusOptions.map((status) => <option key={status} value={status}>{status}</option>)}
+              {statusOptions.map((status) => <option key={status} value={status}>{reportLabel(status, locale)}</option>)}
             </Select>
           </Field>
           <Field label={t("common.from")}>
@@ -273,7 +274,9 @@ export function ReportsClient() {
                           <Td key={column.key} className="nums-latin">
                             {typeof row[column.key] === "number"
                               ? formatNumber(row[column.key] as number, locale)
-                              : row[column.key] ?? "—"}
+                              : (column.key === "status" || column.key === "type") && typeof row[column.key] === "string"
+                                ? reportLabel(row[column.key] as string, locale)
+                                : row[column.key] ?? "—"}
                           </Td>
                         ))}
                       </tr>

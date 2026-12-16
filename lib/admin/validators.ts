@@ -121,7 +121,7 @@ export const UnitInputSchema = z.object({
   soldAt: z.string().datetime({ offset: true }).nullable().optional(),
 });
 
-export const UnitPatchSchema = UnitInputSchema.partial();
+export const UnitPatchSchema = UnitInputSchema.partial().extend({ status: UnitStatusSchema.optional() });
 
 export const MediaLinkSchema = z.object({
   projectId: z.coerce.number().int().positive().nullable().optional(),
@@ -173,6 +173,7 @@ function publicUrlOrPath(max: number, allowAnchor = false) {
     .max(max)
     .refine((value) => {
       if (!value) return true;
+      if (value.includes("\\") || /[\u0000-\u001f\u007f]/.test(value)) return false;
       if (value.startsWith("//")) return false;
       if (value.startsWith("/") || (allowAnchor && value.startsWith("#"))) return true;
       return /^https:\/\//i.test(value);
@@ -184,7 +185,7 @@ const localImage = z
   .trim()
   .max(1000)
   .refine(
-    (value) => !value || (value.startsWith("/") && !value.startsWith("//")),
+    (value) => !value || (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") && !/[\u0000-\u001f\u007f]/.test(value)),
     "Use an uploaded media path or a local /images/ path",
   );
 
@@ -333,7 +334,8 @@ export const PasswordSchema = z
   .min(12)
   .max(128)
   .regex(/[A-Za-z]/, "Password must include a letter")
-  .regex(/[0-9]/, "Password must include a number");
+  .regex(/[0-9]/, "Password must include a number")
+    .refine((value) => new TextEncoder().encode(value).length <= 72, "Password must be at most 72 UTF-8 bytes");
 
 export const UserCreateSchema = z.object({
   name: z.string().trim().min(1).max(160),

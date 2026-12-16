@@ -47,10 +47,10 @@ export function Gallery() {
   const { content, settings } = useSiteContent();
   const captions = ta<string[]>("gallery.captions");
   const [videoPlaying, setVideoPlaying] = useState(false);
-  // YouTube’s public IFrame API example is a clearly labelled temporary sample.
-  // A saved empty URL disables it; a saved URL replaces it.
-  const sampleVideo = content.gallery?.youtubeUrl === undefined;
-  const videoId = sampleVideo ? "M7lc1UVf-VE" : youtubeId(content.gallery?.youtubeUrl ?? "");
+  // A saved empty URL disables the default; a saved URL replaces it.
+  const videoId = content.gallery?.youtubeUrl === undefined
+    ? "jfs5FP-Umoo"
+    : youtubeId(content.gallery.youtubeUrl);
   const [filter, setFilter] = useState<Filter>("all");
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -166,14 +166,14 @@ export function Gallery() {
           <Reveal delay={60}>
             <div className="relative mt-10 aspect-video overflow-hidden rounded-[2rem] bg-slate-brand shadow-[var(--shadow-soft)]">
               {videoPlaying ? (
-                <iframe className="absolute inset-0 h-full w-full" src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0${sampleVideo ? "&end=7" : ""}`} title={lang === "fa" ? "ویدیوی کابل پلازا" : lang === "ps" ? "د کابل پلازا ویډیو" : "Kabul Plaza video"} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+                <iframe className="absolute inset-0 h-full w-full" src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`} title={lang === "fa" ? "ویدیوی کابل پلازا" : lang === "ps" ? "د کابل پلازا ویډیو" : "Kabul Plaza video"} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
               ) : (
                 <button type="button" onClick={() => setVideoPlaying(true)} className="group absolute inset-0 flex w-full flex-col items-center justify-center gap-4 text-white">
                   <span className="sr-only">{lang === "fa" ? "پخش ویدیو: " : lang === "ps" ? "ویډیو پیل کړئ: " : "Play video: "}</span>
                   <Image src={sourceItems[0]?.src ?? "/images/hero-tower.jpg"} alt="" fill sizes="(max-width: 1280px) 100vw, 1280px" className="object-cover" />
                   <span className="absolute inset-0 bg-slate-950/45" />
                   <span className="relative grid h-20 w-20 place-items-center rounded-full border border-white/70 bg-black/35 backdrop-blur-md transition-transform group-hover:scale-105"><Play fill="currentColor" className="ms-1 h-8 w-8" /></span>
-                  <span className="relative text-lg font-semibold">{sampleVideo ? (lang === "fa" ? "ویدیوی نمونهٔ یوتیوب — قابل تغییر در مدیریت" : lang === "ps" ? "د یوټیوب نمونه ویډیو" : "YouTube sample video — replace in Admin") : (lang === "fa" ? "ویدیوی کابل پلازا" : lang === "ps" ? "د کابل پلازا ویډیو" : "Discover Kabul Plaza")}</span>
+                  <span className="relative text-lg font-semibold">{lang === "fa" ? "ویدیوی کابل پلازا" : lang === "ps" ? "د کابل پلازا ویډیو" : "Discover Kabul Plaza"}</span>
                 </button>
               )}
             </div>

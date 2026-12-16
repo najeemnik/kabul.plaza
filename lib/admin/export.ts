@@ -2,6 +2,8 @@ import path from "node:path";
 import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
 import type { ReportResult, ReportRow } from "./reports";
+import { reportLabel } from "./report-labels";
+import { rtlReportToPdf } from "./rtl-report-pdf";
 import {
   formatCurrencyAmount,
   type CurrencySettings,
@@ -70,7 +72,7 @@ export async function reportToXlsx(
 
   sheet.mergeCells(1, 1, 1, Math.max(1, report.columns.length));
   const titleCell = sheet.getCell(1, 1);
-  titleCell.value = `Kabul Plaza — ${report.title}`;
+  titleCell.value = `${locale === "en" ? "Kabul Plaza" : "کابل پلازا"} — ${report.title}`;
   titleCell.font = { bold: true, size: 16, color: { argb: "FF233342" } };
   titleCell.alignment = { horizontal: locale === "en" ? "left" : "right" };
   sheet.getRow(1).height = 28;
@@ -80,7 +82,7 @@ export async function reportToXlsx(
   summaryCell.value = Object.entries(report.summary)
     .map(
       ([key, value]) =>
-        `${key}${isMoneyColumn(key) ? ` (${report.currency.currency})` : ""}: ${
+        `${reportLabel(key, locale)}${isMoneyColumn(key) ? ` (${report.currency.currency})` : ""}: ${
           isMoneyColumn(key)
             ? formatCurrencyAmount(value, locale, report.currency)
             : display(value, locale)
@@ -110,7 +112,9 @@ export async function reportToXlsx(
     for (const row of report.rows) {
       const values: Record<string, string | number | null> = {};
       for (const column of report.columns) {
-        const value = row[column.key] ?? null;
+        const raw = row[column.key] ?? null;
+        const value = (column.key === "status" || column.key === "type") && typeof raw === "string"
+          ? reportLabel(raw, locale) : raw;
         values[column.key] =
           isMoneyColumn(column.key) && typeof value === "number"
             ? formatCurrencyAmount(value, locale, report.currency)
@@ -136,14 +140,15 @@ export async function reportToPdf(
   report: ReportResult,
   locale: "fa" | "en" | "ps",
 ): Promise<Buffer> {
+  if (locale !== "en") return rtlReportToPdf(report, locale);
   return new Promise((resolve, reject) => {
-    const rtl = locale !== "en";
+    const rtl = false;
     const doc = new PDFDocument({
       size: "A4",
       layout: "landscape",
       margin: 28,
       bufferPages: true,
-      info: { Title: `Kabul Plaza — ${report.title}`, Author: "Kabul Plaza" },
+      info: { Title: `${locale === "en" ? "Kabul Plaza" : "کابل پلازا"} — ${report.title}`, Author: "Kabul Plaza" },
     });
     const chunks: Buffer[] = [];
     doc.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -160,10 +165,14 @@ export async function reportToPdf(
       (column) => ((column.width ?? 18) / totalWidth) * usable,
     );
     const align = rtl ? "right" : "left";
+    // PDFKit reverses Persian digits in RTL runs. Use Latin digits in PDFs so
+    // amounts and counts remain correct until a full bidi renderer is used.
+    const pdfNumbers = (text: string) => text.replace(/[۰-۹٠-٩]/g, (digit) =>
+      String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit) >= 0 ? "۰۱۲۳۴۵۶۷۸۹".indexOf(digit) : "٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
 
     const drawHeader = () => {
       doc.font("bold").fontSize(15).fillColor("#233342");
-      doc.text(`Kabul Plaza — ${report.title}`, doc.page.margins.left, doc.y, {
+      doc.text(`${locale === "en" ? "Kabul Plaza" : "کابل پلازا"} — ${report.title}`, doc.page.margins.left, doc.y, {
         width: usable,
         align,
       });
@@ -172,29 +181,30 @@ export async function reportToPdf(
       const summary = Object.entries(report.summary)
         .map(
           ([key, value]) =>
-            `${key}${isMoneyColumn(key) ? ` (${report.currency.currency})` : ""}: ${
+            `${reportLabel(key, locale)}${isMoneyColumn(key) ? ` (${report.currency.currency})` : ""}: ${
               isMoneyColumn(key)
                 ? formatCurrencyAmount(value, locale, report.currency)
                 : display(value, locale)
             }`,
         )
         .join("   |   ");
-      doc.text(summary, { width: usable, align });
+      doc.text(pdfNumbers(summary), { width: usable, align });
       doc.moveDown(0.5);
     };
 
     const drawTableHeader = (y: number) => {
-      let x = doc.page.margins.left;
+      let x = rtl ? doc.page.width - doc.page.margins.right : doc.page.margins.left;
       doc.font("bold").fontSize(8).fillColor("#ffffff");
       report.columns.forEach((column, index) => {
         const width = widths[index];
+        if (rtl) x -= width;
         doc.rect(x, y, width, 22).fill("#2e5a50");
         doc.fillColor("#ffffff").text(column.label, x + 4, y + 6, {
           width: width - 8,
           align,
           lineBreak: false,
         });
-        x += width;
+        if (!rtl) x += width;
       });
       return y + 22;
     };
@@ -211,11 +221,13 @@ export async function reportToPdf(
     } else {
       for (const [rowIndex, row] of report.rows.entries()) {
         const values = report.columns.map((column) =>
-          display(
-            row[column.key] ?? null,
+          pdfNumbers(display(
+            (column.key === "status" || column.key === "type") && typeof row[column.key] === "string"
+              ? reportLabel(row[column.key] as string, locale)
+              : row[column.key] ?? null,
             locale,
             isMoneyColumn(column.key) ? report.currency : undefined,
-          ),
+          )),
         );
         const heights = values.map((value, index) =>
           Math.min(
@@ -232,12 +244,13 @@ export async function reportToPdf(
           y = drawTableHeader(doc.page.margins.top);
         }
 
-        let x = doc.page.margins.left;
+        let x = rtl ? doc.page.width - doc.page.margins.right : doc.page.margins.left;
         if (rowIndex % 2 === 0) {
-          doc.rect(x, y, usable, rowHeight).fill("#f3f6f5");
+          doc.rect(doc.page.margins.left, y, usable, rowHeight).fill("#f3f6f5");
         }
         report.columns.forEach((_column, index) => {
           const width = widths[index];
+          if (rtl) x -= width;
           doc.fillColor("#1e293b").text(values[index], x + 4, y + 4, {
             width: width - 8,
             height: rowHeight - 6,
@@ -250,7 +263,7 @@ export async function reportToPdf(
             .strokeColor("#e6e4dd")
             .lineWidth(0.4)
             .stroke();
-          x += width;
+          if (!rtl) x += width;
         });
         y += rowHeight;
       }
@@ -263,7 +276,7 @@ export async function reportToPdf(
       doc.text(
         `${page + 1} / ${range.count}`,
         doc.page.margins.left,
-        doc.page.height - 20,
+        doc.page.height - doc.page.margins.bottom - 10,
         { width: usable, align: "center", lineBreak: false },
       );
     }

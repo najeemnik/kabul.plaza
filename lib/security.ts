@@ -161,21 +161,51 @@ export function rateLimitResponse(result: RateLimitResult): NextResponse {
   });
 }
 
+/** Read incrementally and stop at the limit even for chunked requests whose
+ * Content-Length is absent or untrustworthy. */
+export async function readLimitedBody(
+  request: NextRequest,
+  maxBytes: number,
+): Promise<{ ok: true; data: Uint8Array<ArrayBuffer> } | { ok: false; response: NextResponse }> {
+  const declared = request.headers.get("content-length");
+  if (declared && /^\d+$/.test(declared) && Number(declared) > maxBytes) {
+    return { ok: false, response: errorResponse("Payload too large", 413) };
+  }
+  if (!request.body) return { ok: true, data: new Uint8Array() };
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        void reader.cancel().catch(() => undefined);
+        return { ok: false, response: errorResponse("Payload too large", 413) };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, response: errorResponse("Unable to read request body", 400) };
+  } finally {
+    reader.releaseLock();
+  }
+  const data = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { data.set(chunk, offset); offset += chunk.byteLength; }
+  return { ok: true, data };
+}
+
 export async function parseJsonBody(
   request: NextRequest,
   maxBytes: number,
 ): Promise<
   { ok: true; data: unknown } | { ok: false; response: NextResponse }
 > {
-  let text: string;
-  try {
-    text = await request.text();
-  } catch {
-    return { ok: false, response: errorResponse("Unable to read request body", 400) };
-  }
-  if (Buffer.byteLength(text, "utf8") > maxBytes) {
-    return { ok: false, response: errorResponse("Payload too large", 413) };
-  }
+  const body = await readLimitedBody(request, maxBytes);
+  if (!body.ok) return body;
+  const text = new TextDecoder().decode(body.data);
   if (!text.trim()) {
     return { ok: false, response: errorResponse("Request body is required", 400) };
   }

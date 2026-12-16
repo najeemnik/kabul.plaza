@@ -1,4 +1,4 @@
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { actor, guardApi } from "@/lib/admin/guard";
@@ -28,6 +28,13 @@ async function updateStaff(
   const passwordHash = changes.password ? await hashPassword(changes.password) : null;
 
   await db.transaction(async (tx) => {
+    // Acquire the same ordered row locks before deciding whether a super admin
+    // may be removed. Concurrent demotions must not both pass the count.
+    const activeSuperAdmins = await tx.select({ id: adminUsers.id })
+      .from(adminUsers)
+      .where(and(eq(adminUsers.role, "super_admin"), eq(adminUsers.active, true)))
+      .orderBy(asc(adminUsers.id))
+      .for("update");
     const [target] = await tx
       .select()
       .from(adminUsers)
@@ -45,17 +52,9 @@ async function updateStaff(
       target.role === "super_admin" &&
       (!nextActive || nextRole !== "super_admin")
     ) {
-      const [remaining] = await tx
-        .select({ count: sql<number>`count(*)::int` })
-        .from(adminUsers)
-        .where(
-          and(
-            eq(adminUsers.role, "super_admin"),
-            eq(adminUsers.active, true),
-            ne(adminUsers.id, targetId),
-          ),
-        );
-      if (Number(remaining?.count ?? 0) < 1) throw new LastSuperAdminError();
+      if (!activeSuperAdmins.some((admin) => admin.id !== targetId)) {
+        throw new LastSuperAdminError();
+      }
     }
 
     const update: Partial<typeof adminUsers.$inferInsert> = {

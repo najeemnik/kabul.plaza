@@ -148,10 +148,18 @@ export function formatAdminDate(
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   try {
-    return new Intl.DateTimeFormat(
-      locale === "en" ? "en-GB" : locale === "ps" ? "ps-AF" : "fa-AF",
-      { dateStyle: "medium", timeStyle: "short" },
-    ).format(date);
+    if (locale === "en") {
+      return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kabul" }).format(date);
+    }
+    // Chromium may not support ps-AF and silently fall back to English month
+    // names. A numeric Kabul-local date avoids mixed-language output.
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kabul", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(date);
+    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+    return `${part("year")}/${part("month")}/${part("day")} ${part("hour")}:${part("minute")}`
+      .replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
   } catch {
     return date.toISOString();
   }
@@ -199,7 +207,9 @@ export function tError(error: unknown, t: (key: never) => string): string {
   if (mapped === "network") return t("common.networkError" as never);
   if (mapped === "unauthorized") return t("common.unauthorized" as never);
   if (mapped === "error") return t("common.error" as never);
-  return mapped;
+  if (error instanceof ApiError && error.status === 403) return t("common.noAccess" as never);
+  if (error instanceof ApiError && error.status === 400) return t("common.invalid" as never);
+  return t("common.error" as never);
 }
 
 export const statusOrder = [

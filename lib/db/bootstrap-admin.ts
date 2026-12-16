@@ -15,7 +15,8 @@ const CredentialsSchema = z.object({
     .min(12)
     .max(128)
     .regex(/[A-Za-z]/, "Password must include a letter")
-    .regex(/[0-9]/, "Password must include a number"),
+    .regex(/[0-9]/, "Password must include a number")
+    .refine((value) => new TextEncoder().encode(value).length <= 72, "Password must be at most 72 UTF-8 bytes"),
 });
 
 async function main() {

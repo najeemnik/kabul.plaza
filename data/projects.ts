@@ -136,12 +136,12 @@ export const projects: Project[] = [
     id: "kp-415",
     serial: "KP-415",
     name: {
-      fa: "کابل پلازا gulbahar",
+      fa: "کابل پلازا گلبهار",
       en: "Kabul Plaza Gulbahar",
       ps: "کابل پلازا ګلبهار",
     },
     location: {
-      fa: "شهرک gulbahar، کابل",
+      fa: "شهرک گلبهار، کابل",
       en: "Gulbahar Center, Kabul",
       ps: "ګلبهار مرکز، کابل",
     },

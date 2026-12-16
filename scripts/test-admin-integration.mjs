@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import sharp from "sharp";
+import ExcelJS from "exceljs";
 
 const root = process.cwd();
 const port = 3300 + Math.floor(Math.random() * 300);
@@ -383,6 +384,25 @@ async function main() {
     assert.equal(create.status, 403);
   });
 
+  await test("body limits reject chunked JSON without Content-Length", async () => {
+    const json = await fetch(`${base}/api/admin/projects`, {
+      method: "POST",
+      headers: { Origin: base, Cookie: admin.cookie, "x-csrf-token": admin.csrf, "Content-Type": "application/json" },
+      body: new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array(140_000).fill(32)); controller.close(); } }),
+      duplex: "half",
+    });
+    assert.equal(json.status, 413);
+
+  });
+
+  await test("new passwords cannot exceed the bcrypt 72-byte boundary", async () => {
+    for (const password of ["A1" + "x".repeat(71), "A1" + "ی".repeat(36)]) {
+      const result = await request("/api/admin/users", { method: "POST", session: superAdmin,
+        body: { name: "Invalid", email: "overlong@test.local", password, role: "viewer", active: true } });
+      assert.equal(result.status, 400);
+    }
+  });
+
   await test("apartment units enforce real recorded sales and update dashboard totals", async () => {
     const invalidSale = await request("/api/admin/units", {
       method: "POST",
@@ -415,6 +435,22 @@ async function main() {
     });
     assert.equal(created.status, 201, JSON.stringify(created.payload));
     salesUnitId = created.payload.id;
+
+    const contentProject = await request(`/api/admin/projects/${projectId}`, { session: content });
+    assert.equal(contentProject.status, 200);
+    assert.deepEqual(contentProject.payload.units, []);
+    const salesProject = await request(`/api/admin/projects/${projectId}`, { session: sales });
+    assert.equal(salesProject.payload.units.length, 1);
+    assert.deepEqual(salesProject.payload.media, []);
+    const contentDashboard = await request("/api/admin/dashboard", { session: content });
+    assert.deepEqual(contentDashboard.payload.recentActivity, []);
+
+    const dateUpdate = await request(`/api/admin/units/${salesUnitId}`, {
+      method: "PATCH", session: sales, body: { soldAt: "2026-12-02T10:00:00.000Z" },
+    });
+    assert.equal(dateUpdate.status, 200);
+    const dateCheck = await request(`/api/admin/projects/${projectId}`, { session: sales });
+    assert.equal(dateCheck.payload.units[0].soldAt, "2026-12-02T10:00:00.000Z");
 
     const dashboard = await request("/api/admin/dashboard", { session: admin });
     assert.equal(dashboard.status, 200);
@@ -867,6 +903,19 @@ async function main() {
     );
     assert.equal(xlsx.payload.subarray(0, 2).toString(), "PK");
     assert.ok(xlsx.payload.length > 2000);
+
+    for (const [locale, summaryLabel, soldLabel] of [
+      ["en", "Records", "Sold"], ["fa", "رکوردها", "فروخته‌شده"], ["ps", "ریکارډونه", "پلورل شوی"],
+    ]) {
+      const exported = await request(`/api/admin/reports?type=sales&locale=${locale}&format=xlsx`, { session: sales });
+      assert.equal(exported.status, 200);
+      const book = new ExcelJS.Workbook();
+      await book.xlsx.load(exported.payload);
+      const sheet = book.worksheets[0];
+      assert.ok(String(sheet.getCell("A2").value).includes(summaryLabel));
+      assert.equal(sheet.getCell("E5").value, soldLabel);
+      assert.equal(Boolean(sheet.views[0].rightToLeft), locale !== "en");
+    }
 
     const pdf = await request(
       `/api/admin/reports?type=sales&locale=fa&format=pdf`,

@@ -1,6 +1,6 @@
 import { compare, hash } from "bcryptjs";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { connection, NextRequest, NextResponse } from "next/server";
 import { getDb } from "./db";
@@ -248,21 +248,14 @@ export async function deleteAllAdminSessions(userId: number): Promise<void> {
   await db.delete(adminSessions).where(eq(adminSessions.userId, userId));
 }
 
-export async function registerFailedLogin(
-  userId: number,
-  currentAttempts: number,
-): Promise<void> {
+export async function registerFailedLogin(userId: number): Promise<void> {
   const db = await getDb();
-  const attempts = currentAttempts + 1;
-  const locked = attempts >= MAX_FAILED_LOGINS;
-  await db
-    .update(adminUsers)
-    .set({
-      failedLoginAttempts: locked ? 0 : attempts,
-      lockedUntil: locked ? new Date(Date.now() + LOCK_MINUTES * 60 * 1000) : null,
-      updatedAt: new Date(),
-    })
-    .where(eq(adminUsers.id, userId));
+  const lockedUntil = new Date(Date.now() + LOCK_MINUTES * 60 * 1000);
+  await db.update(adminUsers).set({
+    failedLoginAttempts: sql`case when ${adminUsers.lockedUntil} > now() then ${adminUsers.failedLoginAttempts} when ${adminUsers.failedLoginAttempts} + 1 >= ${MAX_FAILED_LOGINS} then 0 else ${adminUsers.failedLoginAttempts} + 1 end`,
+    lockedUntil: sql`case when ${adminUsers.lockedUntil} > now() then ${adminUsers.lockedUntil} when ${adminUsers.failedLoginAttempts} + 1 >= ${MAX_FAILED_LOGINS} then ${lockedUntil} else null end`,
+    updatedAt: new Date(),
+  }).where(eq(adminUsers.id, userId));
 }
 
 export async function resetLoginFailures(userId: number): Promise<void> {

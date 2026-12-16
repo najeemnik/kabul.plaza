@@ -34,8 +34,12 @@ export async function GET(request: NextRequest, context: Context) {
     if (!project) return errorResponse("Project not found", 404);
 
     const [projectMedia, projectUnits] = await Promise.all([
-      db.select().from(media).where(eq(media.projectId, id)).orderBy(media.sortOrder),
-      db.select().from(units).where(eq(units.projectId, id)).orderBy(units.floor, units.code),
+      hasPermission(guard.session.role, "media:read")
+        ? db.select().from(media).where(eq(media.projectId, id)).orderBy(media.sortOrder)
+        : Promise.resolve([]),
+      hasPermission(guard.session.role, "units:read")
+        ? db.select().from(units).where(eq(units.projectId, id)).orderBy(units.floor, units.code)
+        : Promise.resolve([]),
     ]);
 
     return okResponse({ project, media: projectMedia, units: projectUnits });

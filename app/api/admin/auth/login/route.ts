@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
     );
 
     if (!validPassword) {
-      await registerFailedLogin(user.id, user.failedLoginAttempts);
+      await registerFailedLogin(user.id);
       await writeAuditLog({
         action: "admin.login",
         outcome: "failure",
