@@ -2348,3 +2348,6 @@ html[data-theme="dark"] .kp-language-dropdown.kp-dropdown.kp-liquid-glass { back
     }
   }
 }
+
+/* The header signature keeps the company name visually dominant. */
+.kp-header-brand__subtitle { display:block; white-space:nowrap; font-size:7px; line-height:1.25; font-weight:600; letter-spacing:0; color:var(--ink-muted); }

@@ -385,8 +385,9 @@ export function Header() {
               >
                 <Monogram className="h-10 w-10 shrink-0" />
                 <span className="kp-header-brand__name min-w-0">
-                  <span className="block truncate font-display text-base leading-tight text-slate-brand">{brandName}</span>
-                  <span className="block truncate text-[8px] font-semibold tracking-[0.14em] text-ink-muted">{t("footer.slogan")}</span>
+                  <span className="block truncate font-display text-base font-bold leading-tight text-slate-brand">{brandName}</span>
+                  <span className="kp-header-brand__subtitle" lang="en" dir="ltr">CONSTRUCTION &amp; DEVELOPMENT</span>
+                  <span className="kp-header-brand__subtitle" lang="en" dir="ltr">A place for better living</span>
                 </span>
                 <span className="sr-only">{t("nav.home")}</span>
               </Link>
